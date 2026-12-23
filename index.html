@@ -787,13 +787,19 @@
         <!-- Panel Keamanan & Log Aktivitas (BARU v8) -->
         <div class="border-t pt-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <p class="font-extrabold text-emerald-950">🛡️ Perlindungan Database Aktif (v9)</p>
+            <p class="font-extrabold text-emerald-950">🛡️ Perlindungan Database & Audit IP/Device (v10)</p>
             <button type="button" onclick="loadSecurityLogsUi()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">Lihat Log Aktivitas</button>
           </div>
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900 leading-relaxed">
-            ✅ PIN terenkripsi <strong>SHA-256</strong> &bull; ✅ Anti Brute-Force (<strong>5x salah → kunci 15 menit</strong>) &bull; ✅ <strong>Session Token 2 jam</strong> (PIN tidak disimpan di browser) &bull; ✅ File PDF Drive <strong>Privat</strong> &bull; ✅ Tercatat di tab <code>Log_Aktivitas</code>.
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900 leading-relaxed space-y-1">
+            <div>✅ PIN <strong>SHA-256</strong> &bull; ✅ Anti Brute-Force (<strong>5x → kunci 15 mnt</strong>) &bull; ✅ <strong>Token 2 Jam</strong> &bull; ✅ PDF Drive <strong>Privat</strong> &bull; ✅ Audit <strong>IP &amp; Perangkat</strong> di <code>Log_Aktivitas</code>.</div>
+            <div id="currentDeviceBanner" class="pt-1 border-t border-emerald-200/80 font-bold text-emerald-950"></div>
           </div>
-          <div id="securityLogsBox" class="hidden max-h-44 overflow-y-auto bg-slate-900 text-slate-100 rounded-xl p-2.5 text-[11px] space-y-1.5"></div>
+          <div id="securityLogsFilterBar" class="hidden flex flex-wrap gap-1.5">
+            <button type="button" onclick="setSecLogFilter('ALL')" data-lf="ALL" class="sec-log-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-white">Semua</button>
+            <button type="button" onclick="setSecLogFilter('LOGIN')" data-lf="LOGIN" class="sec-log-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-200 text-slate-700">Login &amp; Gagal</button>
+            <button type="button" onclick="setSecLogFilter('DATA')" data-lf="DATA" class="sec-log-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-200 text-slate-700">Perubahan Data</button>
+          </div>
+          <div id="securityLogsBox" class="hidden max-h-56 overflow-y-auto bg-slate-900 text-slate-100 rounded-xl p-2.5 text-[11px] space-y-2"></div>
         </div>
       </div>
       <div class="flex gap-2 pt-2">
@@ -824,16 +830,107 @@
   /**
    * Klien API Universal: otomatis mendukung GitHub Pages (fetch) & Apps Script (google.script.run)
    */
+  // =========================================================================
+  // DETEKSI PERANGKAT & IP PUBLIK UNTUK AUDIT LOG AKTIVITAS (NON-BLOCKING)
+  // =========================================================================
+  let cachedClientIp = '';
+  let ipFetchPromise = null;
+
+  function getOrCreateDeviceId() {
+    try {
+      let id = localStorage.getItem('dh_device_id');
+      if (!id) {
+        const rnd = Math.floor(Math.random() * 0xFFFFFF).toString(16).toUpperCase().padStart(6, '0');
+        id = 'DEV-' + rnd;
+        localStorage.setItem('dh_device_id', id);
+      }
+      return id;
+    } catch (e) {
+      return 'DEV-TMP';
+    }
+  }
+
+  function detectReadableDevice() {
+    const ua = navigator.userAgent || '';
+    let os = 'OS Lain';
+    if (/Android/i.test(ua)) {
+      const m = ua.match(/Android\s+([\d.]+)/i);
+      const modelM = ua.match(/;\s*([^;)]+?)\s+Build\//i);
+      const model = (modelM && modelM[1] && modelM[1].toUpperCase() !== 'K') ? (' ' + modelM[1].trim()) : '';
+      os = 'Android' + (m ? ' ' + m[1] : '') + model;
+    } else if (/iPhone/i.test(ua)) {
+      os = 'iPhone (iOS)';
+    } else if (/iPad/i.test(ua)) {
+      os = 'iPad (iPadOS)';
+    } else if (/Windows NT/i.test(ua)) {
+      os = 'Windows PC';
+    } else if (/Macintosh|Mac OS X/i.test(ua)) {
+      os = 'macOS';
+    } else if (/Linux/i.test(ua)) {
+      os = 'Linux';
+    }
+
+    let browser = 'Browser';
+    if (/EdgA?|Edge/i.test(ua)) browser = 'Edge';
+    else if (/OPR|Opera/i.test(ua)) browser = 'Opera';
+    else if (/SamsungBrowser/i.test(ua)) browser = 'Samsung Internet';
+    else if (/Firefox|FxiOS/i.test(ua)) browser = 'Firefox';
+    else if (/Chrome|CriOS/i.test(ua)) browser = 'Chrome';
+    else if (/Safari/i.test(ua)) browser = 'Safari';
+
+    return os + ' • ' + browser;
+  }
+
+  function fetchPublicIpOnce() {
+    if (cachedClientIp) return Promise.resolve(cachedClientIp);
+    if (ipFetchPromise) return ipFetchPromise;
+
+    const tryEndpoint = (url, timeoutMs) => new Promise((resolve, reject) => {
+      const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const timer = setTimeout(() => { if (ctrl) ctrl.abort(); reject(new Error('timeout')); }, timeoutMs);
+      fetch(url, ctrl ? { signal: ctrl.signal } : {})
+        .then(r => r.json())
+        .then(d => {
+          clearTimeout(timer);
+          if (d && d.ip) resolve(String(d.ip).trim());
+          else reject(new Error('no-ip'));
+        })
+        .catch(err => { clearTimeout(timer); reject(err); });
+    });
+
+    ipFetchPromise = tryEndpoint('https://api.ipify.org?format=json', 1800)
+      .catch(() => tryEndpoint('https://api64.ipify.org?format=json', 1500))
+      .then(ip => { cachedClientIp = ip; return ip; })
+      .catch(() => '');
+    return ipFetchPromise;
+  }
+
+  async function buildClientInfo(waitForIp = false) {
+    if (waitForIp && !cachedClientIp) {
+      await fetchPublicIpOnce();
+    }
+    return {
+      ip: cachedClientIp || 'Tidak terdeteksi',
+      device: detectReadableDevice(),
+      deviceId: getOrCreateDeviceId(),
+      screen: (window.screen ? (window.screen.width + 'x' + window.screen.height) : '')
+    };
+  }
+
   async function callApi(action, params = {}) {
+    const needWaitIp = (action === 'verifyPinAndLoad' || action === 'verifySessionAndLoad');
+    const clientInfo = (action === 'getPublicInfo') ? null : await buildClientInfo(needWaitIp);
+    const fullParams = clientInfo ? Object.assign({}, params, { clientInfo }) : params;
     if (IS_GAS_HOSTED) {
       return new Promise((resolve, reject) => {
         const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(err => reject(new Error(err.message || String(err))));
         const tok = params.token || params.pin || '';
+        const cInfo = fullParams.clientInfo || null;
         switch (action) {
           case 'getPublicInfo': runner.getPublicInfo(); break;
-          case 'verifyPinAndLoad': runner.verifyPinAndLoad(params.pin); break;
-          case 'verifySessionAndLoad': runner.verifySessionAndLoad(tok); break;
-          case 'logoutSession': runner.logoutSession(tok); break;
+          case 'verifyPinAndLoad': runner.verifyPinAndLoad(params.pin, cInfo); break;
+          case 'verifySessionAndLoad': runner.verifySessionAndLoad(tok, cInfo); break;
+          case 'logoutSession': runner.logoutSession(tok, cInfo); break;
           case 'getSecurityLogs': runner.getSecurityLogs(tok); break;
           case 'updateSettings': runner.updateSettings(tok, params.newConfig); break;
           case 'saveWeeklyReport': runner.saveWeeklyReport(tok, params.payload); break;
@@ -855,13 +952,13 @@
       method: 'POST',
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(Object.assign({ action }, params))
+      body: JSON.stringify(Object.assign({ action }, fullParams))
     });
     if (!resp.ok) throw new Error('Server Google Apps Script merespons HTTP ' + resp.status);
     const text = await resp.text();
     let parsed;
     try { parsed = JSON.parse(text); } catch (e) {
-      throw new Error('Respons server bukan JSON. Pastikan Code.gs v9 sudah di-deploy sebagai "Versi baru" dengan akses "Siapa saja".');
+      throw new Error('Respons server bukan JSON. Pastikan Code.gs v10 sudah di-deploy sebagai "Versi baru" dengan akses "Siapa saja".');
     }
     if (!parsed.ok) {
       const msg = parsed.error || 'Terjadi kesalahan pada server.';
@@ -943,6 +1040,7 @@
     updatePrintOptionButtons();
     setUiMode(localStorage.getItem('dh_ui_mode') || 'lansia', true);
     initAiWelcome();
+    fetchPublicIpOnce();
 
     if (!IS_GAS_HOSTED && (!API_URL || API_URL.includes('PASTE_URL_WEB_APP'))) {
       document.getElementById('apiConfigWarning').classList.remove('hidden');
@@ -1101,27 +1199,77 @@
     document.getElementById('setAiAutoTypo').checked = appSettings.aiAutoTypo !== false;
     document.getElementById('setGeminiKey').value = '';
     document.getElementById('geminiKeyStatus').innerText = appSettings.hasGeminiKey ? 'Status: Gemini API Key aktif (AI Agent & Scan Foto siap).' : 'Status: Belum diisi (AI Lokal aktif, Scan Foto butuh API Key).';
+    buildClientInfo(false).then(ci => {
+      const b = document.getElementById('currentDeviceBanner');
+      if (b) b.innerText = `Perangkat Anda saat ini: 📱 ${ci.device} [${ci.deviceId}] • 🌐 IP: ${ci.ip}`;
+    });
     const m = document.getElementById('modalSettings'); m.classList.remove('hidden'); m.classList.add('flex');
     const body = document.getElementById('settingsModalBody'); if (body) body.scrollTop = 0;
     setTimeout(() => document.getElementById('setNamaMasjid').focus(), 120);
   }
+  let cachedSecurityLogs = [];
+  let secLogFilter = 'ALL';
+
   function closeSettingsModal() {
     const m = document.getElementById('modalSettings'); m.classList.add('hidden'); m.classList.remove('flex');
     const lb = document.getElementById('securityLogsBox'); if (lb) lb.classList.add('hidden');
+    const fb = document.getElementById('securityLogsFilterBar'); if (fb) fb.classList.add('hidden');
+  }
+
+  function setSecLogFilter(mode) {
+    secLogFilter = mode;
+    document.querySelectorAll('.sec-log-pill').forEach(b => {
+      b.className = b.dataset.lf === mode
+        ? 'sec-log-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-800 text-white'
+        : 'sec-log-pill px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-200 text-slate-700';
+    });
+    renderSecurityLogsList();
+  }
+
+  function renderSecurityLogsList() {
+    const box = document.getElementById('securityLogsBox');
+    const myDevId = getOrCreateDeviceId();
+    const list = cachedSecurityLogs.filter(l => {
+      if (secLogFilter === 'LOGIN') return /LOGIN|LOGOUT|TERKUNCI|PIN/.test(l.aksi);
+      if (secLogFilter === 'DATA') return /LAPORAN|AI_AGENT|PROFIL|RESTORE|BACKUP|PDF/.test(l.aksi);
+      return true;
+    });
+    if (!list.length) {
+      box.innerHTML = '<div class="text-slate-400 py-2 text-center">Belum ada catatan aktivitas pada filter ini.</div>';
+      return;
+    }
+    box.innerHTML = list.map(l => {
+      const isWarn = /GAGAL|TERKUNCI|HAPUS/.test(l.aksi);
+      const isDirectApi = /Direct API/i.test(l.device || '');
+      const isMyDevice = myDevId && String(l.device || '').indexOf(myDevId) > -1;
+      const ipText = escapeHtml(l.ip || '-');
+      const devText = escapeHtml(l.device || '-');
+      const devBadge = isDirectApi
+        ? '<span class="px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 font-bold">⚠️ Direct API</span>'
+        : (isMyDevice ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 font-bold">Perangkat Ini</span>' : '');
+      return `
+        <div class="border-b border-slate-700/70 pb-1.5 space-y-0.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-slate-400">[${escapeHtml(l.waktu)}]</span>
+            <span class="font-extrabold ${isWarn ? 'text-rose-400' : 'text-emerald-400'}">${escapeHtml(l.aksi)}</span>
+            ${devBadge}
+          </div>
+          <div class="text-[10.5px] text-sky-300">🌐 IP: <strong>${ipText}</strong> &bull; 📱 ${devText}</div>
+          <div class="text-slate-200 leading-snug">${escapeHtml(l.detail)}</div>
+        </div>`;
+    }).join('');
   }
 
   async function loadSecurityLogsUi() {
     const box = document.getElementById('securityLogsBox');
+    const fb = document.getElementById('securityLogsFilterBar');
     box.classList.remove('hidden');
-    box.innerHTML = '<div class="text-slate-400">⏳ Memuat log aktivitas keamanan...</div>';
+    if (fb) fb.classList.remove('hidden');
+    box.innerHTML = '<div class="text-slate-400">⏳ Memuat log aktivitas (IP &amp; Perangkat)...</div>';
     try {
       const res = await callApi('getSecurityLogs', { token: activeToken });
-      const logs = res.logs || [];
-      if (!logs.length) { box.innerHTML = '<div class="text-slate-400">Belum ada catatan aktivitas.</div>'; return; }
-      box.innerHTML = logs.map(l => {
-        const isWarn = /GAGAL|TERKUNCI|HAPUS/.test(l.aksi);
-        return `<div class="border-b border-slate-700/70 pb-1"><span class="text-slate-400">[${escapeHtml(l.waktu)}]</span> <span class="font-bold ${isWarn ? 'text-rose-400' : 'text-emerald-400'}">${escapeHtml(l.aksi)}</span> — <span class="text-slate-200">${escapeHtml(l.detail)}</span></div>`;
-      }).join('');
+      cachedSecurityLogs = res.logs || [];
+      setSecLogFilter('ALL');
     } catch (err) {
       box.innerHTML = '<div class="text-rose-400">Gagal memuat log: ' + escapeHtml(err.message) + '</div>';
     }
