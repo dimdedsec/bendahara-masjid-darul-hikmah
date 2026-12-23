@@ -525,6 +525,9 @@
                 <button type="button" onclick="prefillAiCrud('Tambahkan pengeluaran pada laporan terbaru: Beli ... sebesar Rp ...')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-xs font-extrabold text-emerald-900">➕ Tambah Data via AI</button>
                 <button type="button" onclick="prefillAiCrud('Ubah nominal ... pada laporan tanggal ... menjadi Rp ...')" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-xs font-extrabold text-amber-900">✏️ Ubah Data via AI</button>
                 <button type="button" onclick="prefillAiCrud('Hapus pengeluaran ... pada laporan tanggal ...')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-xs font-extrabold text-rose-900">🗑️ Hapus Data via AI</button>
+                <button type="button" onclick="askQuickPrompt('Rapikan semua typo di seluruh database laporan dari awal sampai akhir sekarang')" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-xs font-extrabold text-indigo-900">🧹 Rapikan Semua Typo DB</button>
+                <button type="button" onclick="askQuickPrompt('Klasifikasi ulang seluruh database laporan (semua tanggal) sesuai aturan kategori dan Dana Umum vs Dana Terikat ISAK 35')" class="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-xs font-extrabold text-teal-900">🏷️ Klasifikasi Ulang Semua</button>
+                <button type="button" onclick="askQuickPrompt('Selaraskan semua selisih saldo lalu antar pekan di seluruh laporan')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-xs font-extrabold text-slate-900">⚖️ Rapikan Selisih Saldo</button>
               </div>
             </div>
 
@@ -573,10 +576,11 @@
                 <button type="button" id="optBtnCatatan" onclick="togglePrintOpt('catatan')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold border-2 transition text-left flex items-center justify-between"><span>📝 Catatan Tambahan</span><span class="opt-status">Sembunyi</span></button>
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <button type="button" onclick="exportAndOpenPdf()" class="lansia-btn px-4 py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl text-sm font-extrabold shadow-lg transition">📄 Download &amp; Buka PDF (A4)</button>
-              <button type="button" onclick="window.print()" class="lansia-btn px-4 py-3.5 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl text-sm font-extrabold transition">🖨️ Cetak Langsung Browser</button>
-              <button type="button" onclick="copyWhatsAppText()" class="lansia-btn px-4 py-3.5 bg-green-600 hover:bg-green-700 text-white rounded-2xl text-sm font-extrabold transition">💬 Salin Teks WhatsApp</button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <button type="button" onclick="exportAndOpenPdf()" class="lansia-btn px-4 py-3.5 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl text-sm font-extrabold shadow-lg transition">📄 Download &amp; Buka PDF</button>
+              <button type="button" onclick="window.print()" class="lansia-btn px-4 py-3.5 bg-slate-800 hover:bg-slate-900 text-white rounded-2xl text-sm font-extrabold transition">🖨️ Cetak Browser</button>
+              <button type="button" onclick="sendToWhatsApp()" class="lansia-btn px-4 py-3.5 bg-green-600 hover:bg-green-700 text-white rounded-2xl text-sm font-extrabold shadow-lg transition">💬 Kirim ke WhatsApp</button>
+              <button type="button" onclick="copyWhatsAppText()" class="lansia-btn px-4 py-3.5 bg-green-50 hover:bg-green-100 text-green-900 border-2 border-green-300 rounded-2xl text-sm font-extrabold transition">📋 Salin Teks Saja</button>
             </div>
           </div>
           <div id="pdfPreviewArea" class="bg-white rounded-2xl shadow-md border-2 border-slate-200 p-5 sm:p-10 max-w-3xl mx-auto"></div>
@@ -783,7 +787,7 @@
         <!-- Panel Keamanan & Log Aktivitas (BARU v8) -->
         <div class="border-t pt-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <p class="font-extrabold text-emerald-950">🛡️ Perlindungan Database Aktif (v8)</p>
+            <p class="font-extrabold text-emerald-950">🛡️ Perlindungan Database Aktif (v9)</p>
             <button type="button" onclick="loadSecurityLogsUi()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">Lihat Log Aktivitas</button>
           </div>
           <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900 leading-relaxed">
@@ -857,7 +861,7 @@
     const text = await resp.text();
     let parsed;
     try { parsed = JSON.parse(text); } catch (e) {
-      throw new Error('Respons server bukan JSON. Pastikan Code.gs v8 Secure sudah di-deploy sebagai "Versi baru" dengan akses "Siapa saja".');
+      throw new Error('Respons server bukan JSON. Pastikan Code.gs v9 sudah di-deploy sebagai "Versi baru" dengan akses "Siapa saja".');
     }
     if (!parsed.ok) {
       const msg = parsed.error || 'Terjadi kesalahan pada server.';
@@ -2390,7 +2394,7 @@
   function initAiWelcome() {
     aiChatHistory = [{
       role: 'ai', engine: 'AI Agent CRUD',
-      text: 'Assalamu\'alaikum! Saya **AI Agent Keuangan Masjid Darul Hikmah**.\n\nSekarang saya tidak hanya bisa menjawab pertanyaan & memberi saran, tapi juga bisa **MENAMBAH, MENGUBAH, dan MENGHAPUS data langsung ke database Google Sheets** (dengan tombol konfirmasi aman 1-klik sebelum disimpan).\n\nContoh perintah:\n• _"Tambahkan pengeluaran beli air mineral 50 ribu di laporan terbaru"_\n• _"Ubah nominal token listrik 4 Desember 2026 jadi 950.000"_\n• _"Hapus pengeluaran gula kopi di laporan 18 Desember 2026"_\n• _"Buat laporan baru tanggal 25 Desember 2026 dengan infaq Jumat 1.200.000"_'
+      text: 'Assalamu\'alaikum! Saya **AI Agent Keuangan Masjid Darul Hikmah**.\n\nSekarang saya bisa melihat **100% seluruh uraian unik database** dan menjalankan **aksi satuan maupun MASSAL (seluruh 48+ laporan / 451+ baris sekaligus)** — merapikan typo, klasifikasi ulang Dana Umum/Terikat, ganti teks, menyelaraskan saldo antar-pekan, kelola Pos Rutin, hingga backup Drive — dengan tombol konfirmasi aman 1-klik & auto-backup sebelum eksekusi.\n\nContoh perintah:\n• _"Tambahkan pengeluaran beli air mineral 50 ribu di laporan terbaru"_\n• _"Ubah nominal token listrik 4 Desember 2026 jadi 950.000"_\n• _"Hapus pengeluaran gula kopi di laporan 18 Desember 2026"_\n• _"Buat laporan baru tanggal 25 Desember 2026 dengan infaq Jumat 1.200.000"_'
     }];
     renderAiChat();
   }
@@ -2413,6 +2417,15 @@
     if (t === 'UPDATE_REPORT_META') return '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-extrabold text-[10px]">✏️ UBAH INFO LAPORAN</span>';
     if (t === 'CREATE_REPORT') return '<span class="px-2 py-0.5 rounded-md bg-teal-100 text-teal-900 font-extrabold text-[10px]">📄 BUAT LAPORAN BARU</span>';
     if (t === 'DELETE_REPORT') return '<span class="px-2 py-0.5 rounded-md bg-rose-200 text-rose-900 font-extrabold text-[10px]">⚠️ HAPUS LAPORAN</span>';
+    if (t === 'BULK_FIX_TYPOS') return '<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 font-extrabold text-[10px]">🧹 RAPIKAN TYPO MASSAL</span>';
+    if (t === 'BULK_RECLASSIFY') return '<span class="px-2 py-0.5 rounded-md bg-teal-100 text-teal-900 font-extrabold text-[10px]">🏷️ KLASIFIKASI MASSAL</span>';
+    if (t === 'BULK_REPLACE_TEXT') return '<span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 font-extrabold text-[10px]">🔁 GANTI TEKS MASSAL</span>';
+    if (t === 'BULK_UPDATE_BY_RULE') return '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-extrabold text-[10px]">⚡ UPDATE MASSAL</span>';
+    if (t === 'FIX_ALL_CARRY_OVER') return '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">⚖️ SELARASKAN SALDO</span>';
+    if (t === 'UPDATE_SETTINGS') return '<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-900 font-extrabold text-[10px]">⚙️ PROFIL MASJID</span>';
+    if (t === 'ADD_POS_RUTIN') return '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">📋 TAMBAH POS RUTIN</span>';
+    if (t === 'DELETE_POS_RUTIN') return '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-extrabold text-[10px]">🗑️ HAPUS POS RUTIN</span>';
+    if (t === 'BACKUP_DATABASE') return '<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 font-extrabold text-[10px]">💾 BACKUP DRIVE</span>';
     return '<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 font-bold text-[10px]">AKSI DB</span>';
   }
 
@@ -2436,10 +2449,11 @@
     }).join('');
 
     if (msg.actionStatus === 'done') {
+      const noChange = (msg.changedCount === 0);
       return `
-        <div class="mt-3 p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 space-y-2">
-          <p class="text-xs sm:text-sm font-extrabold text-emerald-950">✅ Perubahan Berhasil Disimpan ke Google Sheets!</p>
-          <ul class="text-xs text-emerald-900 space-y-1">${(msg.actionResults || []).map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
+        <div class="mt-3 p-3.5 rounded-2xl ${noChange ? 'bg-slate-50 border-2 border-slate-300' : 'bg-emerald-50 border-2 border-emerald-400'} space-y-2">
+          <p class="text-xs sm:text-sm font-extrabold ${noChange ? 'text-slate-800' : 'text-emerald-950'}">${noChange ? 'ℹ️ Selesai Diperiksa — Tidak Ada Baris yang Perlu Diubah (0 perubahan)' : '✅ ' + msg.changedCount + ' Perubahan Berhasil Disimpan ke Google Sheets!'}</p>
+          <ul class="text-xs ${noChange ? 'text-slate-700' : 'text-emerald-900'} space-y-1">${(msg.actionResults || []).map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
           ${msg.affectedReportId ? `<button type="button" onclick="loadReportToForm('${msg.affectedReportId}')" class="px-3.5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-extrabold">📝 Buka Laporan yang Diubah &rarr;</button>` : ''}
         </div>`;
     }
@@ -2481,11 +2495,14 @@
     try {
       const res = await callApi('executeAiActions', { token: activeToken, actions: msg.proposedActions });
       msg.actionStatus = 'done';
+      msg.changedCount = (typeof res.changedCount === 'number') ? res.changedCount : 0;
       msg.actionResults = res.results || ['Data berhasil diperbarui.'];
       msg.affectedReportId = res.affectedReportId || '';
 
       // Sinkronkan seluruh tampilan aplikasi dengan data database terbaru!
       allReports = res.reports || allReports;
+      if (res.settings) { appSettings = Object.assign({}, appSettings, res.settings); applySettingsToUi(); }
+      if (res.posRutin) { posRutin = res.posRutin; }
       populateDropdowns();
       populateMonthFilter();
       updateHeaderSaldo();
@@ -2689,7 +2706,7 @@
   function openPdfDriveLink() { if (lastPdfData) window.open(lastPdfData.viewUrl || lastPdfData.blobUrl, '_blank'); }
   function redownloadLastPdf() { if (!lastPdfData) return; const a = document.createElement('a'); a.href = lastPdfData.blobUrl; a.download = lastPdfData.fileName; document.body.appendChild(a); a.click(); a.remove(); showToast('PDF didownload ulang.'); }
 
-  function copyWhatsAppText() {
+  function buildWhatsAppText() {
     const d = getSelectedReportData();
     let txt = `*LAPORAN KEUANGAN ${appSettings.namaMasjid}*\n_${appSettings.alamatMasjid}_\n\nJum'at, ${formatTglIndo(d.tglJumat)}\nPeriode: ${formatPeriodeIndo(d.periodeMulai, d.periodeSelesai)}\n\n`;
     txt += `*A. SISA DANA AKHIR JUM'AT LALU*\n${rp(d.sisaLalu)}\n\n*B. PENERIMAAN*\n`;
@@ -2701,7 +2718,61 @@
     if (printOpts.saksi && d.saksi) txt += `*Saksi Kotak Wakaf:* ${d.saksi}\n`;
     if (printOpts.catatan && d.catatan) txt += `*Catatan:* ${d.catatan}\n`;
     txt += `\nJazakumullahu khairan katsiran kepada seluruh jamaah & donatur.`;
-    navigator.clipboard.writeText(txt).then(() => showToast('Ringkasan laporan disalin! Siap tempel di WhatsApp.'));
+    return txt;
+  }
+
+  function sendToWhatsApp() {
+    const txt = buildWhatsAppText();
+    // 1. Cadangkan ke clipboard agar tetap mudah ditempel jika pesan sangat panjang
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).catch(() => {});
+    }
+
+    const encoded = encodeURIComponent(txt);
+    const waUrl = 'https://api.whatsapp.com/send?text=' + encoded;
+
+    // 2. Buka WhatsApp langsung ke menu Pilih Kontak secara sinkron (tidak diblokir popup blocker)
+    if (encoded.length > 5000) {
+      showToast('Laporan terlalu panjang untuk URL — teks sudah disalin! Tempel manual di WhatsApp.');
+      const a = document.createElement('a');
+      a.href = 'https://api.whatsapp.com/send';
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return;
+    }
+
+    const a = document.createElement('a');
+    a.href = waUrl;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('Membuka WhatsApp — silakan pilih kontak/grup tujuan!');
+  }
+
+  function copyWhatsAppText() {
+    const txt = buildWhatsAppText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt)
+        .then(() => showToast('Ringkasan laporan disalin! Siap tempel di mana saja.'))
+        .catch(() => fallbackCopyText(txt));
+    } else {
+      fallbackCopyText(txt);
+    }
+  }
+
+  function fallbackCopyText(txt) {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); showToast('Ringkasan laporan disalin!'); }
+    catch (e) { alert('Gagal menyalin otomatis. Silakan blok & salin manual.'); }
+    ta.remove();
   }
 </script>
 </body>
