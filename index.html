@@ -74,7 +74,7 @@
       </div>
 
       <div id="apiConfigWarning" class="hidden bg-amber-50 border-2 border-amber-400 text-amber-950 rounded-2xl p-3 text-xs font-bold text-left">
-        ⚠️ <strong>API_URL belum diisi!</strong> Buka file <code>index.html</code> di GitHub, lalu ganti <code>https://script.google.com/macros/s/AKfycbxI7UmBWBMkhQ8qCt3kJwxgIcIOFqPMMnLtrij6zG7h5bE-UY4rbMgRi01O9mebZp4_/exec</code> dengan URL <code>/exec</code> dari Google Apps Script Anda.
+        ⚠️ <strong>API_URL belum diisi!</strong> Buka file <code>index.html</code> di GitHub, lalu ganti <code>PASTE_URL_WEB_APP_GAS_ANDA_DI_SINI</code> dengan URL <code>/exec</code> dari Google Apps Script Anda.
       </div>
 
       <form onsubmit="event.preventDefault(); unlockApp();" class="space-y-4">
@@ -461,6 +461,9 @@
                 <button type="button" onclick="askQuickPrompt('Berapa total angsuran karpet masjid sejauh ini?')" class="px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-300 text-xs font-bold text-slate-800">🕌 Total angsuran karpet</button>
                 <button type="button" onclick="askQuickPrompt('Apa saja pengeluaran terbesar tahun ini?')" class="px-3 py-2 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-xs font-bold text-rose-900">🔥 Pengeluaran terbesar</button>
                 <button type="button" onclick="askQuickPrompt('Jelaskan rincian dana umum dan dana terikat ISAK 35')" class="px-3 py-2 rounded-xl bg-white hover:bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">📂 Cek Dana Umum vs Terikat</button>
+                <button type="button" onclick="prefillAiCrud('Tambahkan pengeluaran pada laporan terbaru: Beli ... sebesar Rp ...')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-xs font-extrabold text-emerald-900">➕ Tambah Data via AI</button>
+                <button type="button" onclick="prefillAiCrud('Ubah nominal ... pada laporan tanggal ... menjadi Rp ...')" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-xs font-extrabold text-amber-900">✏️ Ubah Data via AI</button>
+                <button type="button" onclick="prefillAiCrud('Hapus pengeluaran ... pada laporan tanggal ...')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-xs font-extrabold text-rose-900">🗑️ Hapus Data via AI</button>
               </div>
             </div>
 
@@ -468,7 +471,7 @@
 
             <form onsubmit="event.preventDefault(); sendAiMessage();" class="p-3 sm:p-4 bg-white border-t border-slate-200 flex gap-2 items-end">
               <textarea id="aiChatInput" rows="1" oninput="autoResizeTextarea(this)" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); sendAiMessage();}"
-                placeholder="Tanya apa saja, misal: 'Kapan terakhir beli mikrofon?' atau 'Rekap bulan Oktober'..."
+                placeholder="Tanya atau perintah ubah data, misal: 'Tambah pengeluaran beli air mineral 50rb di laporan terbaru' atau 'Ubah token listrik 4 Des jadi 950rb'..."
                 class="auto-expand flex-1 border-2 border-slate-300 focus:border-emerald-700 rounded-2xl px-4 py-2.5 text-sm font-medium outline-none bg-slate-50 focus:bg-white"></textarea>
               <button type="submit" id="btnSendAi" class="lansia-btn px-5 py-3 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl font-extrabold text-sm shadow whitespace-nowrap">Kirim ➤</button>
             </form>
@@ -741,6 +744,7 @@
           case 'deleteWeeklyReport': runner.deleteWeeklyReport(params.pin, params.idLaporan); break;
           case 'categorizeBatchAi': runner.categorizeBatchAi(params.pin, params.items); break;
           case 'askFinanceAiAgent': runner.askFinanceAiAgent(params.pin, params.question, params.history); break;
+          case 'executeAiActions': runner.executeAiActions(params.pin, params.actions); break;
           case 'scanBookkeepingPhoto': runner.scanBookkeepingPhoto(params.pin, params.base64Data, params.mimeType); break;
           case 'generatePdfFile': runner.generatePdfFile(params.pin, params.htmlContent, params.fileName); break;
           default: reject(new Error('Action tidak dikenal: ' + action));
@@ -761,7 +765,7 @@
     const text = await resp.text();
     let parsed;
     try { parsed = JSON.parse(text); } catch (e) {
-      throw new Error('Respons server bukan JSON. Pastikan Code.gs v5 sudah di-deploy sebagai "Versi baru" dengan akses "Siapa saja".');
+      throw new Error('Respons server bukan JSON. Pastikan Code.gs v6 sudah di-deploy sebagai "Versi baru" dengan akses "Siapa saja".');
     }
     if (!parsed.ok) throw new Error(parsed.error || 'Terjadi kesalahan pada server.');
     return parsed.data;
@@ -1909,26 +1913,137 @@
       </tr>`).join('');
   }
 
-  /* ==================== AI AGENT CHAT ==================== */
+  /* ==================== AI AGENT CHAT + EKSEKUSI CRUD DATABASE ==================== */
   function initAiWelcome() {
     aiChatHistory = [{
-      role: 'ai', engine: 'AI Agent',
-      text: 'Assalamu\'alaikum! Saya **AI Agent Keuangan Masjid Darul Hikmah**.\n\nAnda bisa langsung bertanya tentang seluruh riwayat laporan kas, mencari biaya tertentu (contoh: *"Total token listrik tahun ini"*), cek bulan tertentu, atau minta **saran alokasi & prioritas pengeluaran masjid**.'
+      role: 'ai', engine: 'AI Agent CRUD',
+      text: 'Assalamu\'alaikum! Saya **AI Agent Keuangan Masjid Darul Hikmah**.\n\nSekarang saya tidak hanya bisa menjawab pertanyaan & memberi saran, tapi juga bisa **MENAMBAH, MENGUBAH, dan MENGHAPUS data langsung ke database Google Sheets** (dengan tombol konfirmasi aman 1-klik sebelum disimpan).\n\nContoh perintah:\n• _"Tambahkan pengeluaran beli air mineral 50 ribu di laporan terbaru"_\n• _"Ubah nominal token listrik 4 Desember 2026 jadi 950.000"_\n• _"Hapus pengeluaran gula kopi di laporan 18 Desember 2026"_\n• _"Buat laporan baru tanggal 25 Desember 2026 dengan infaq Jumat 1.200.000"_'
     }];
     renderAiChat();
   }
   function clearAiChat() { initAiWelcome(); showToast('Obrolan AI dibersihkan.'); document.getElementById('aiChatInput').focus(); }
+  function prefillAiCrud(templateText) {
+    const inp = document.getElementById('aiChatInput');
+    inp.value = templateText;
+    autoResizeTextarea(inp);
+    inp.focus();
+  }
   function formatAiMarkdown(text) {
     return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/_(.+?)_/g, '<em class="text-slate-600">$1</em>').replace(/\n/g, '<br>');
   }
+
+  function renderActionBadge(type) {
+    const t = String(type || '').toUpperCase();
+    if (t === 'ADD_ITEM') return '<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 font-extrabold text-[10px]">➕ TAMBAH BARIS</span>';
+    if (t === 'UPDATE_ITEM') return '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-extrabold text-[10px]">✏️ UBAH BARIS</span>';
+    if (t === 'DELETE_ITEM') return '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-extrabold text-[10px]">🗑️ HAPUS BARIS</span>';
+    if (t === 'UPDATE_REPORT_META') return '<span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-extrabold text-[10px]">✏️ UBAH INFO LAPORAN</span>';
+    if (t === 'CREATE_REPORT') return '<span class="px-2 py-0.5 rounded-md bg-teal-100 text-teal-900 font-extrabold text-[10px]">📄 BUAT LAPORAN BARU</span>';
+    if (t === 'DELETE_REPORT') return '<span class="px-2 py-0.5 rounded-md bg-rose-200 text-rose-900 font-extrabold text-[10px]">⚠️ HAPUS LAPORAN</span>';
+    return '<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 font-bold text-[10px]">AKSI DB</span>';
+  }
+
+  function renderActionCardHtml(msg, msgIdx) {
+    const acts = msg.proposedActions || [];
+    if (!acts.length) return '';
+
+    const listHtml = acts.map((a, i) => {
+      const d = a.data || {};
+      const detailParts = [];
+      if (a.targetTglJumat) detailParts.push('Laporan: ' + formatTglIndo(a.targetTglJumat));
+      if (a.tipe) detailParts.push(a.tipe);
+      if (d.nominal !== undefined && d.nominal !== null && d.nominal !== '') detailParts.push(rp(d.nominal));
+      if (d.sisaLalu !== undefined && d.sisaLalu !== null && d.sisaLalu !== '') detailParts.push('Saldo Lalu: ' + rp(d.sisaLalu));
+      if (d.sifatDana) detailParts.push(d.sifatDana === 'Dengan Pembatasan' ? '🟠 Dana Terikat' : '🟢 Dana Umum');
+      return `
+        <div class="p-2.5 rounded-xl bg-white border border-slate-200 space-y-1">
+          <div class="flex flex-wrap items-center gap-1.5">${renderActionBadge(a.type)}<span class="text-[11px] font-bold text-slate-500">${escapeHtml(detailParts.join(' • '))}</span></div>
+          <p class="text-xs sm:text-sm font-bold text-slate-900">${escapeHtml(a.summary || d.uraian || a.matchUraian || 'Perubahan data')}</p>
+        </div>`;
+    }).join('');
+
+    if (msg.actionStatus === 'done') {
+      return `
+        <div class="mt-3 p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 space-y-2">
+          <p class="text-xs sm:text-sm font-extrabold text-emerald-950">✅ Perubahan Berhasil Disimpan ke Google Sheets!</p>
+          <ul class="text-xs text-emerald-900 space-y-1">${(msg.actionResults || []).map(r => `<li>${escapeHtml(r)}</li>`).join('')}</ul>
+          ${msg.affectedReportId ? `<button type="button" onclick="loadReportToForm('${msg.affectedReportId}')" class="px-3.5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs font-extrabold">📝 Buka Laporan yang Diubah &rarr;</button>` : ''}
+        </div>`;
+    }
+    if (msg.actionStatus === 'cancelled') {
+      return `<div class="mt-3 p-3 rounded-2xl bg-slate-100 border border-slate-300 text-xs font-bold text-slate-500">❌ Rencana perubahan database dibatalkan. Tidak ada data yang diubah.</div>`;
+    }
+    if (msg.actionStatus === 'running') {
+      return `<div class="mt-3 p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs sm:text-sm font-extrabold text-amber-950">⏳ Sedang menyimpan perubahan ke Google Sheets...</div>`;
+    }
+
+    return `
+      <div class="mt-3 p-3.5 rounded-2xl bg-amber-50/90 border-2 border-amber-400 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs sm:text-sm font-extrabold text-amber-950">⚡ Konfirmasi Perubahan Database (${acts.length} aksi):</p>
+        </div>
+        <div class="space-y-1.5">${listHtml}</div>
+        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+          <button type="button" onclick="confirmExecuteAiAction(${msgIdx})" class="flex-1 py-3 px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow transition">✅ Jalankan ke Database (Simpan)</button>
+          <button type="button" onclick="cancelAiAction(${msgIdx})" class="px-4 py-3 bg-white hover:bg-rose-50 text-rose-700 border-2 border-rose-300 rounded-xl text-xs sm:text-sm font-extrabold transition">❌ Batal</button>
+        </div>
+      </div>`;
+  }
+
   function renderAiChat() {
     const box = document.getElementById('aiChatMessages');
-    box.innerHTML = aiChatHistory.map(m => m.role === 'user'
+    box.innerHTML = aiChatHistory.map((m, idx) => m.role === 'user'
       ? `<div class="flex justify-end"><div class="max-w-[85%] bg-emerald-800 text-white px-4 py-3 rounded-2xl rounded-br-sm text-xs sm:text-sm font-semibold shadow-sm">${escapeHtml(m.text)}</div></div>`
-      : `<div class="flex justify-start"><div class="max-w-[92%] sm:max-w-[85%] bg-white border border-slate-200 px-4 py-3.5 rounded-2xl rounded-bl-sm text-xs sm:text-sm text-slate-800 leading-relaxed shadow-sm space-y-1.5"><div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase text-indigo-700"><span>🤖</span><span>${escapeHtml(m.engine || 'AI Agent')}</span></div><div>${formatAiMarkdown(m.text)}</div></div></div>`
+      : `<div class="flex justify-start"><div class="max-w-[95%] sm:max-w-[88%] bg-white border border-slate-200 px-4 py-3.5 rounded-2xl rounded-bl-sm text-xs sm:text-sm text-slate-800 leading-relaxed shadow-sm space-y-1.5"><div class="flex items-center gap-1.5 text-[10px] font-extrabold uppercase text-indigo-700"><span>🤖</span><span>${escapeHtml(m.engine || 'AI Agent')}</span></div><div>${formatAiMarkdown(m.text)}</div>${renderActionCardHtml(m, idx)}</div></div>`
     ).join('');
     box.scrollTop = box.scrollHeight;
   }
+
+  async function confirmExecuteAiAction(msgIdx) {
+    const msg = aiChatHistory[msgIdx];
+    if (!msg || !msg.proposedActions || !msg.proposedActions.length) return;
+    msg.actionStatus = 'running';
+    renderAiChat();
+
+    try {
+      const res = await callApi('executeAiActions', { pin: activePin, actions: msg.proposedActions });
+      msg.actionStatus = 'done';
+      msg.actionResults = res.results || ['Data berhasil diperbarui.'];
+      msg.affectedReportId = res.affectedReportId || '';
+
+      // Sinkronkan seluruh tampilan aplikasi dengan data database terbaru!
+      allReports = res.reports || allReports;
+      populateDropdowns();
+      populateMonthFilter();
+      updateHeaderSaldo();
+      if (currentEditId && msg.affectedReportId && currentEditId === msg.affectedReportId) {
+        const updatedRep = allReports.find(r => r.id === currentEditId);
+        if (updatedRep) {
+          document.getElementById('sisaLalu').value = formatThousand(updatedRep.sisaLalu);
+          document.getElementById('listPenerimaan').innerHTML = '';
+          document.getElementById('listPengeluaran').innerHTML = '';
+          (updatedRep.penerimaan.length ? updatedRep.penerimaan : [{}]).forEach(x => addRow('penerimaan', x, false));
+          (updatedRep.pengeluaran.length ? updatedRep.pengeluaran : [{}]).forEach(x => addRow('pengeluaran', x, false));
+          recalcTotals();
+        }
+      }
+      renderAiChat();
+      showToast('✅ Database Google Sheets berhasil diperbarui oleh AI Agent!');
+    } catch (err) {
+      msg.actionStatus = 'pending';
+      renderAiChat();
+      alert('Gagal mengeksekusi perubahan: ' + err.message);
+    }
+  }
+
+  function cancelAiAction(msgIdx) {
+    const msg = aiChatHistory[msgIdx];
+    if (!msg) return;
+    msg.actionStatus = 'cancelled';
+    renderAiChat();
+    showToast('Perubahan dibatalkan.');
+  }
+
   function askQuickPrompt(text) { document.getElementById('aiChatInput').value = text; sendAiMessage(); }
 
   async function sendAiMessage() {
@@ -1936,13 +2051,19 @@
     if (!q) return;
     inp.value = ''; autoResizeTextarea(inp);
     aiChatHistory.push({ role: 'user', text: q });
-    aiChatHistory.push({ role: 'ai', engine: 'Sedang menganalisis...', text: '⏳ _Membaca data laporan di Google Sheets..._' });
+    aiChatHistory.push({ role: 'ai', engine: 'Sedang menganalisis...', text: '⏳ _Membaca data & menyiapkan respon / aksi database..._' });
     renderAiChat();
     const btn = document.getElementById('btnSendAi'); btn.disabled = true;
     const cleanHistory = aiChatHistory.slice(0, -2).map(x => ({ role: x.role, text: x.text }));
     try {
       const res = await callApi('askFinanceAiAgent', { pin: activePin, question: q, history: cleanHistory });
-      aiChatHistory[aiChatHistory.length - 1] = { role: 'ai', engine: res.engine || 'AI Agent', text: res.answer };
+      aiChatHistory[aiChatHistory.length - 1] = {
+        role: 'ai',
+        engine: res.engine || 'AI Agent',
+        text: res.answer,
+        proposedActions: Array.isArray(res.proposedActions) ? res.proposedActions : [],
+        actionStatus: 'pending'
+      };
     } catch (err) {
       aiChatHistory[aiChatHistory.length - 1] = { role: 'ai', engine: 'Error', text: 'Maaf, terjadi kendala: ' + err.message };
     }
