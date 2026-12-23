@@ -14,9 +14,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root { --app-scale: 1; }
-    html { font-size: calc(16px * var(--app-scale)); }
+    html { font-size: calc(16px * var(--app-scale)); scroll-behavior: smooth; }
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
     textarea.auto-expand { overflow: hidden; resize: none; min-height: 2.5rem; line-height: 1.45; }
+
+    /* Highlight animasi saat UI Focus / Auto-Scroll ke baris baru */
+    @keyframes focusPulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75); border-color: #059669; }
+      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.18); border-color: #047857; }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .focus-highlight {
+      animation: focusPulse 1.4s ease-out;
+      border-color: #059669 !important;
+      background-color: #ecfdf5 !important;
+    }
 
     /* ===== TEMA & LAYOUT MODE LANSIA ===== */
     body.mode-lansia { background: #f2f7f4; padding-bottom: 5rem; }
@@ -135,7 +147,7 @@
           <button type="button" onclick="switchTab('input')" id="btnTabInput" class="tab-active lansia-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition">1. Input Kas</button>
           <button type="button" onclick="switchTab('stats')" id="btnTabStats" class="tab-inactive lansia-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition">2. Statistik</button>
           <button type="button" onclick="switchTab('ai')" id="btnTabAi" class="tab-inactive lansia-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition">3. Tanya AI</button>
-          <button type="button" onclick="switchTab('report')" id="btnTabReport" class="tab-inactive lansia-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition">4. Cetak & PDF</button>
+          <button type="button" onclick="switchTab('report')" id="btnTabReport" class="tab-inactive lansia-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition">4. Cetak &amp; PDF</button>
         </div>
       </nav>
     </div>
@@ -177,7 +189,7 @@
         <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
           <div>
             <h2 id="stdPageTitle" class="text-base sm:text-lg font-extrabold text-slate-900">Input Kas Mingguan</h2>
-            <p id="stdPageSub" class="text-[11px] text-slate-500 hidden sm:block">Kelola laporan kas mingguan, ISAK 35, dan koreksi typo AI otomatis.</p>
+            <p id="stdPageSub" class="text-[11px] text-slate-500 hidden sm:block">Kelola laporan kas mingguan, Scan Foto AI, ISAK 35, dan koreksi typo otomatis.</p>
           </div>
           <div class="flex items-center gap-2">
             <div class="md:hidden text-right mr-1">
@@ -185,8 +197,8 @@
               <p class="js-saldo-terkini text-xs font-extrabold text-emerald-700">Rp 0</p>
             </div>
             <button type="button" onclick="setUiMode('lansia')" class="md:hidden px-2.5 py-1.5 rounded-lg bg-amber-100 text-amber-900 text-[11px] font-extrabold">Mode Lansia</button>
+            <button type="button" onclick="openScanModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm">📷 Scan Catatan</button>
             <button type="button" onclick="openSettingsModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200 transition">⚙️ Profil</button>
-            <button type="button" onclick="switchTab('ai')" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 text-white text-xs font-bold shadow-sm">✨ Tanya AI</button>
             <button type="button" onclick="lockApp()" class="md:hidden px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-xs font-bold">🔒</button>
           </div>
         </div>
@@ -210,6 +222,7 @@
             <ul id="aiTypoList" class="text-xs sm:text-sm space-y-1.5 bg-white p-3 rounded-xl border border-amber-200"></ul>
           </div>
 
+          <!-- Pilih Laporan & Tombol Cepat (Termasuk Scan Pintar AI!) -->
           <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
             <div>
               <label class="block lansia-label text-xs font-extrabold text-slate-600 uppercase mb-1.5">Pilih Laporan Mingguan</label>
@@ -218,14 +231,16 @@
               </select>
             </div>
             <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+              <button type="button" onclick="openScanModal()" class="col-span-2 sm:col-span-1 lansia-btn px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-700 hover:from-emerald-800 hover:to-teal-800 text-white text-xs sm:text-sm font-extrabold shadow transition">📷 Scan Foto Catatan (AI)</button>
               <button type="button" onclick="applyDefaultTemplate()" class="lansia-btn px-3.5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-extrabold transition">📋 Isi Pos Rutin</button>
               <button type="button" onclick="openKeropakModal()" class="lansia-btn px-3.5 py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300 text-xs font-extrabold transition">🪙 Hitung Kotak Amal</button>
               <button type="button" onclick="runBatchAiCategorize()" class="lansia-btn px-3.5 py-2.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-950 border border-indigo-300 text-xs font-extrabold transition">✨ Kategorikan AI</button>
-              <button type="button" onclick="resetFormNew()" class="lansia-btn px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-extrabold transition">🆕 Buat Baru</button>
+              <button type="button" onclick="resetFormNew(true)" class="lansia-btn px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-extrabold transition">🆕 Buat Baru</button>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+          <!-- Periode & Bagian A -->
+          <div id="sectionPeriode" class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
             <h2 class="text-sm sm:text-base font-extrabold text-emerald-900 uppercase tracking-wide border-b border-emerald-100 pb-2">Periode &amp; Saldo Awal</h2>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div><label class="block lansia-label text-xs font-extrabold text-slate-700 mb-1">Tanggal Jum'at Laporan</label><input type="date" id="tglJumat" onchange="autoFillPeriode()" class="w-full lansia-input border-2 border-slate-200 rounded-xl px-3 py-2 text-sm font-bold focus:border-emerald-700 outline-none"></div>
@@ -245,30 +260,61 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+          <!-- Bagian B: Penerimaan -->
+          <div id="sectionPenerimaan" class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 pb-2">
-              <div><h2 class="text-sm sm:text-base font-extrabold text-emerald-900 uppercase tracking-wide">B. Penerimaan (Uang Masuk)</h2><p class="text-xs text-slate-500">Kotak uraian otomatis membesar jika teks panjang.</p></div>
-              <button type="button" onclick="addRow('penerimaan')" class="lansia-btn px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow transition">+ Tambah Penerimaan</button>
+              <div>
+                <h2 class="text-sm sm:text-base font-extrabold text-emerald-900 uppercase tracking-wide">B. Penerimaan (Uang Masuk)</h2>
+                <p class="text-xs text-slate-500">Otomatis dikelompokkan ke <strong>Dana Umum</strong> atau <strong>Dana Terikat</strong> sesuai isi uraian.</p>
+              </div>
+              <button type="button" onclick="addRow('penerimaan', {}, true)" class="lansia-btn px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow transition">+ Tambah Penerimaan</button>
             </div>
             <div id="listPenerimaan" class="space-y-3"></div>
-            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:justify-end gap-2 sm:gap-8 text-sm sm:text-base">
-              <div class="flex justify-between sm:gap-4"><span class="font-bold text-slate-600">Jumlah Penerimaan (B):</span><span id="dispTotalB" class="font-extrabold text-emerald-700">Rp 0</span></div>
-              <div class="flex justify-between sm:gap-4"><span class="font-bold text-slate-600">Total A + B:</span><span id="dispTotalAB" class="font-extrabold text-emerald-950">Rp 0</span></div>
+
+            <!-- Live Summary Penerimaan + Split Otomatis Dana Umum vs Dana Terikat -->
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/60 border border-emerald-200 rounded-xl px-3.5 py-2 text-xs font-bold">
+                <span class="text-emerald-900">Pengelompokan Otomatis Pemasukan (ISAK 35):</span>
+                <div class="flex flex-wrap gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900">🟢 Dana Umum: <strong id="liveInUmum">Rp 0</strong></span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950">🟠 Dana Terikat: <strong id="liveInTerikat">Rp 0</strong></span>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:justify-end gap-2 sm:gap-8 text-sm sm:text-base">
+                <div class="flex justify-between sm:gap-4"><span class="font-bold text-slate-600">Jumlah Penerimaan (B):</span><span id="dispTotalB" class="font-extrabold text-emerald-700">Rp 0</span></div>
+                <div class="flex justify-between sm:gap-4"><span class="font-bold text-slate-600">Total A + B:</span><span id="dispTotalAB" class="font-extrabold text-emerald-950">Rp 0</span></div>
+              </div>
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
+          <!-- Bagian C: Pengeluaran -->
+          <div id="sectionPengeluaran" class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rose-100 pb-2">
-              <div><h2 class="text-sm sm:text-base font-extrabold text-rose-800 uppercase tracking-wide">C. Pengeluaran (Uang Keluar)</h2><p class="text-xs text-slate-500">AI otomatis mengkategorikan &amp; memeriksa typo saat disimpan.</p></div>
-              <button type="button" onclick="addRow('pengeluaran')" class="lansia-btn px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow transition">+ Tambah Pengeluaran</button>
+              <div>
+                <h2 class="text-sm sm:text-base font-extrabold text-rose-800 uppercase tracking-wide">C. Pengeluaran (Uang Keluar)</h2>
+                <p class="text-xs text-slate-500">AI otomatis mengkategorikan, memilah jenis dana &amp; memeriksa typo saat disimpan.</p>
+              </div>
+              <button type="button" onclick="addRow('pengeluaran', {}, true)" class="lansia-btn px-4 py-2 bg-rose-700 hover:bg-rose-800 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow transition">+ Tambah Pengeluaran</button>
             </div>
             <div id="listPengeluaran" class="space-y-3"></div>
-            <div class="pt-3 border-t border-slate-100 flex justify-between sm:justify-end sm:gap-4 text-sm sm:text-base">
-              <span class="font-bold text-slate-600">Jumlah Pengeluaran (C):</span>
-              <span id="dispTotalC" class="font-extrabold text-rose-700">Rp 0</span>
+
+            <!-- Live Summary Pengeluaran + Split Otomatis Dana Umum vs Dana Terikat -->
+            <div class="pt-3 border-t border-slate-100 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-rose-50/50 border border-rose-200 rounded-xl px-3.5 py-2 text-xs font-bold">
+                <span class="text-rose-900">Pengelompokan Otomatis Pengeluaran (ISAK 35):</span>
+                <div class="flex flex-wrap gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900">🟢 Dana Umum: <strong id="liveOutUmum">Rp 0</strong></span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950">🟠 Dana Terikat: <strong id="liveOutTerikat">Rp 0</strong></span>
+                </div>
+              </div>
+              <div class="flex justify-between sm:justify-end sm:gap-4 text-sm sm:text-base">
+                <span class="font-bold text-slate-600">Jumlah Pengeluaran (C):</span>
+                <span id="dispTotalC" class="font-extrabold text-rose-700">Rp 0</span>
+              </div>
             </div>
           </div>
 
+          <!-- Sisa Akhir & Tombol Simpan -->
           <div class="bg-gradient-to-br from-slate-900 via-emerald-950 to-teal-900 text-white rounded-2xl p-5 shadow-lg space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/15 pb-3">
               <div>
@@ -331,14 +377,14 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
               <button type="button" onclick="openAuditModal('FUND', 'Tanpa Pembatasan')" class="text-left bg-emerald-50 hover:bg-emerald-100/80 border-2 border-emerald-300 rounded-2xl p-4 transition group space-y-2">
                 <div class="flex justify-between items-start gap-2">
-                  <div><p class="font-extrabold text-emerald-950 text-sm sm:text-base">Dana Tanpa Pembatasan (Umum)</p><p class="text-emerald-800 text-xs mt-0.5">Masuk: <span id="isakUmumMasuk" class="font-bold">Rp 0</span> &bull; Keluar: <span id="isakUmumKeluar" class="font-bold">Rp 0</span></p></div>
+                  <div><p class="font-extrabold text-emerald-950 text-sm sm:text-base">🟢 Dana Tanpa Pembatasan (Umum)</p><p class="text-emerald-800 text-xs mt-0.5">Masuk: <span id="isakUmumMasuk" class="font-bold">Rp 0</span> &bull; Keluar: <span id="isakUmumKeluar" class="font-bold">Rp 0</span></p></div>
                   <span id="isakUmumNet" class="text-sm sm:text-base font-extrabold text-emerald-900 whitespace-nowrap">Rp 0</span>
                 </div>
                 <div class="flex items-center justify-between pt-1.5 border-t border-emerald-200/80 text-xs font-extrabold text-emerald-800"><span id="isakUmumCount">0 transaksi</span><span class="group-hover:translate-x-1 transition">Lihat Rincian Pemakaian &rarr;</span></div>
               </button>
               <button type="button" onclick="openAuditModal('FUND', 'Dengan Pembatasan')" class="text-left bg-amber-50 hover:bg-amber-100/80 border-2 border-amber-300 rounded-2xl p-4 transition group space-y-2">
                 <div class="flex justify-between items-start gap-2">
-                  <div><p class="font-extrabold text-amber-950 text-sm sm:text-base">Dana Dengan Pembatasan (Terikat)</p><p class="text-amber-800 text-xs mt-0.5">Masuk: <span id="isakTerikatMasuk" class="font-bold">Rp 0</span> &bull; Keluar: <span id="isakTerikatKeluar" class="font-bold">Rp 0</span></p></div>
+                  <div><p class="font-extrabold text-amber-950 text-sm sm:text-base">🟠 Dana Dengan Pembatasan (Terikat)</p><p class="text-amber-800 text-xs mt-0.5">Masuk: <span id="isakTerikatMasuk" class="font-bold">Rp 0</span> &bull; Keluar: <span id="isakTerikatKeluar" class="font-bold">Rp 0</span></p></div>
                   <span id="isakTerikatNet" class="text-sm sm:text-base font-extrabold text-amber-950 whitespace-nowrap">Rp 0</span>
                 </div>
                 <div class="flex items-center justify-between pt-1.5 border-t border-amber-200/80 text-xs font-extrabold text-amber-900"><span id="isakTerikatCount">0 transaksi</span><span class="group-hover:translate-x-1 transition">Lihat Rincian Pemakaian &rarr;</span></div>
@@ -470,6 +516,85 @@
     </nav>
   </div>
 
+  <!-- ==================== MODAL BARU v5: SCAN PINTAR PEMBUKUAN MANUAL / STRUK ==================== -->
+  <div id="modalScanOcr" class="fixed inset-0 bg-black/65 z-50 hidden items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full shadow-2xl flex flex-col max-h-[93vh] overflow-hidden border-2 border-emerald-300">
+      <div class="p-4 sm:p-5 bg-gradient-to-r from-emerald-900 to-teal-800 text-white flex items-start justify-between gap-3">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-bold">OCR AI Vision • Pembukuan Manual &amp; Struk</p>
+          <h3 class="text-base sm:text-lg font-extrabold mt-0.5">📷 Scan Pintar Foto Catatan Kas</h3>
+        </div>
+        <button type="button" onclick="closeScanModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 font-bold text-xl flex-shrink-0">&times;</button>
+      </div>
+
+      <div id="scanModalBody" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <!-- Langkah 1: Pilih / Ambil Foto -->
+        <div class="bg-emerald-50/70 border-2 border-dashed border-emerald-400 rounded-2xl p-4 space-y-3 text-center">
+          <p class="text-xs sm:text-sm font-bold text-emerald-950">Foto buku catatan tulisan tangan, tabel laporan, atau struk belanja. Hasil pembacaan bisa <strong>langsung Anda cek &amp; edit</strong> sebelum masuk ke laporan.</p>
+          <input type="file" id="scanInputCamera" accept="image/*" capture="environment" class="hidden" onchange="handleScanFileSelected(this)">
+          <input type="file" id="scanInputGallery" accept="image/*" class="hidden" onchange="handleScanFileSelected(this)">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-md mx-auto">
+            <button type="button" id="btnScanCam" onclick="document.getElementById('scanInputCamera').click()" class="lansia-btn py-3 px-4 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl font-extrabold text-sm shadow transition">📷 Ambil Foto Kamera</button>
+            <button type="button" onclick="document.getElementById('scanInputGallery').click()" class="lansia-btn py-3 px-4 bg-white hover:bg-emerald-100 text-emerald-950 border-2 border-emerald-400 rounded-2xl font-extrabold text-sm transition">🖼️ Pilih Foto Galeri</button>
+          </div>
+
+          <div id="scanPreviewBox" class="hidden pt-2 space-y-3">
+            <img id="scanPreviewImg" src="" alt="Preview Foto" class="max-h-56 mx-auto rounded-2xl border-2 border-emerald-300 shadow-sm object-contain bg-white">
+            <p id="scanFileMeta" class="text-[11px] font-bold text-emerald-800"></p>
+            <button type="button" id="btnRunScanAi" onclick="processScanWithAi()" class="w-full sm:w-auto px-6 py-3.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold rounded-2xl shadow-lg text-sm sm:text-base transition">✨ Baca &amp; Ekstrak Data dengan AI</button>
+          </div>
+        </div>
+
+        <!-- Langkah 2: Review & Edit Hasil Pembacaan OCR -->
+        <div id="scanReviewSection" class="hidden space-y-4">
+          <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs sm:text-sm">
+            <span class="text-lg">🤖</span>
+            <div>
+              <p class="font-extrabold text-indigo-950">Hasil Pembacaan AI <span id="scanModelBadge" class="font-bold text-indigo-700"></span></p>
+              <p id="scanAiNote" class="text-indigo-900 mt-0.5 leading-snug"></p>
+            </div>
+          </div>
+
+          <!-- Header Tanggal & Saldo Lalu -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Tanggal Jum'at (Opsional)</label>
+              <input type="date" id="scanTglJumat" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-bold bg-white">
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold text-slate-700 mb-1">Sisa Dana Lalu Terbaca (Rp)</label>
+              <input type="text" inputmode="numeric" id="scanSisaLalu" oninput="formatCurrencyInput(this)" placeholder="Kosongkan jika tetap" class="w-full border-2 border-slate-300 rounded-xl px-3 py-2 text-sm font-extrabold text-right bg-white">
+            </div>
+          </div>
+
+          <!-- Edit Penerimaan Terbaca -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-sm font-extrabold text-emerald-900 uppercase">Penerimaan Terbaca (<span id="scanCountIn">0</span>) — <span id="scanSumIn" class="text-emerald-700">Rp 0</span></h4>
+              <button type="button" onclick="addScanRow('penerimaan', {}, true)" class="px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-extrabold">+ Baris</button>
+            </div>
+            <div id="scanListIn" class="space-y-2"></div>
+          </div>
+
+          <!-- Edit Pengeluaran Terbaca -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-sm font-extrabold text-rose-800 uppercase">Pengeluaran Terbaca (<span id="scanCountOut">0</span>) — <span id="scanSumOut" class="text-rose-700">Rp 0</span></h4>
+              <button type="button" onclick="addScanRow('pengeluaran', {}, true)" class="px-3 py-1.5 bg-rose-700 text-white rounded-xl text-xs font-extrabold">+ Baris</button>
+            </div>
+            <div id="scanListOut" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row gap-2 justify-end">
+        <button type="button" id="btnScanAppend" onclick="applyScanToForm('append')" class="hidden lansia-btn px-4 py-3 bg-emerald-800 hover:bg-emerald-900 text-white rounded-2xl text-xs sm:text-sm font-extrabold shadow">➕ Tambahkan ke Form Saat Ini</button>
+        <button type="button" id="btnScanReplace" onclick="applyScanToForm('replace')" class="hidden lansia-btn px-4 py-3 bg-amber-400 hover:bg-amber-300 text-emerald-950 rounded-2xl text-xs sm:text-sm font-extrabold shadow">🔄 Ganti Isi Form dengan Hasil Scan</button>
+        <button type="button" onclick="closeScanModal()" class="px-4 py-3 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-2xl text-xs sm:text-sm font-bold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL RINCIAN AUDIT DANA & KATEGORI ==================== -->
   <div id="modalAuditDetail" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[90vh] overflow-hidden border-2 border-emerald-200">
@@ -518,7 +643,7 @@
 
   <!-- ==================== MODAL KALKULATOR KOTAK AMAL ==================== -->
   <div id="modalKeropak" class="fixed inset-0 bg-black/55 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+    <div id="keropakModalBody" class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b pb-2">
         <h3 class="text-base sm:text-lg font-extrabold text-emerald-900">🪙 Hitung Pecahan Kotak Amal</h3>
         <button type="button" onclick="closeKeropakModal()" class="w-9 h-9 rounded-full bg-slate-100 font-bold text-xl">&times;</button>
@@ -538,7 +663,7 @@
 
   <!-- ==================== MODAL PROFIL MASJID & PENGATURAN ==================== -->
   <div id="modalSettings" class="fixed inset-0 bg-black/55 z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+    <div id="settingsModalBody" class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b pb-2.5">
         <h3 class="text-base sm:text-lg font-extrabold text-emerald-900">⚙️ Profil Masjid, AI &amp; Keamanan</h3>
         <button type="button" onclick="closeSettingsModal()" class="w-9 h-9 rounded-full bg-slate-100 font-bold text-xl">&times;</button>
@@ -566,12 +691,12 @@
           </div>
         </div>
         <div class="border-t pt-3 space-y-2">
-          <p class="font-extrabold text-indigo-900">✨ Pengaturan AI Agent &amp; Koreksi Otomatis</p>
-          <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" id="setAiAutoCat" checked class="w-5 h-5 accent-indigo-700"><span class="text-xs font-bold text-slate-700">Otomatis kategorikan deskripsi saat mengetik</span></label>
+          <p class="font-extrabold text-indigo-900">✨ Pengaturan AI Agent, Scan Foto &amp; Koreksi Otomatis</p>
+          <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" id="setAiAutoCat" checked class="w-5 h-5 accent-indigo-700"><span class="text-xs font-bold text-slate-700">Otomatis kategorikan &amp; pilah Dana Umum/Terikat saat mengetik</span></label>
           <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" id="setAiAutoTypo" checked class="w-5 h-5 accent-indigo-700"><span class="text-xs font-bold text-slate-700">Otomatis koreksi typo saat menyimpan laporan</span></label>
           <div>
-            <label class="font-bold text-slate-600 text-xs">Gemini API Key (Opsional — kosongkan untuk pakai AI Lokal gratis)</label>
-            <input type="password" id="setGeminiKey" placeholder="Tempel API Key Gemini di sini (opsional)" class="w-full mt-1 border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-medium">
+            <label class="font-bold text-slate-600 text-xs">Gemini API Key (Diperlukan untuk AI Agent pintar &amp; Scan Foto OCR)</label>
+            <input type="password" id="setGeminiKey" placeholder="Biarkan kosong jika tidak ingin mengubah" class="w-full mt-1 border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-medium">
             <p id="geminiKeyStatus" class="text-[11px] text-slate-500 mt-1"></p>
           </div>
         </div>
@@ -594,14 +719,35 @@
 
 <script>
   // =========================================================================
-  // WAJIB DIISI: TEMPEL URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA DI SINI
+  // WAJIB DIISI (UNTUK GITHUB PAGES): TEMPEL URL WEB APP GAS (/exec) DI SINI
+  // Jika file ini dipasang langsung di Google Apps Script (Index.html),
+  // sistem otomatis memakai google.script.run tanpa butuh API_URL.
   // =========================================================================
   const API_URL = 'https://script.google.com/macros/s/AKfycbxI7UmBWBMkhQ8qCt3kJwxgIcIOFqPMMnLtrij6zG7h5bE-UY4rbMgRi01O9mebZp4_/exec';
+  const IS_GAS_HOSTED = Boolean(window.google && window.google.script && window.google.script.run);
 
   /**
-   * Klien API penghubung GitHub Pages -> Google Apps Script (Bebas CORS preflight)
+   * Klien API Universal: otomatis mendukung GitHub Pages (fetch) & Apps Script (google.script.run)
    */
   async function callApi(action, params = {}) {
+    if (IS_GAS_HOSTED) {
+      return new Promise((resolve, reject) => {
+        const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(err => reject(new Error(err.message || String(err))));
+        switch (action) {
+          case 'getPublicInfo': runner.getPublicInfo(); break;
+          case 'verifyPinAndLoad': runner.verifyPinAndLoad(params.pin); break;
+          case 'updateSettings': runner.updateSettings(params.pin, params.newConfig); break;
+          case 'saveWeeklyReport': runner.saveWeeklyReport(params.pin, params.payload); break;
+          case 'deleteWeeklyReport': runner.deleteWeeklyReport(params.pin, params.idLaporan); break;
+          case 'categorizeBatchAi': runner.categorizeBatchAi(params.pin, params.items); break;
+          case 'askFinanceAiAgent': runner.askFinanceAiAgent(params.pin, params.question, params.history); break;
+          case 'scanBookkeepingPhoto': runner.scanBookkeepingPhoto(params.pin, params.base64Data, params.mimeType); break;
+          case 'generatePdfFile': runner.generatePdfFile(params.pin, params.htmlContent, params.fileName); break;
+          default: reject(new Error('Action tidak dikenal: ' + action));
+        }
+      });
+    }
+
     if (!API_URL || API_URL.includes('PASTE_URL_WEB_APP')) {
       throw new Error('API_URL belum diisi di file index.html GitHub Anda.');
     }
@@ -611,19 +757,13 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(Object.assign({ action }, params))
     });
-    if (!resp.ok) {
-      throw new Error('Server Google Apps Script merespons HTTP ' + resp.status);
-    }
+    if (!resp.ok) throw new Error('Server Google Apps Script merespons HTTP ' + resp.status);
     const text = await resp.text();
     let parsed;
-    try {
-      parsed = JSON.parse(text);
-    } catch (e) {
-      throw new Error('Respons server bukan JSON. Pastikan fungsi doPost() sudah ditambahkan dan di-deploy sebagai "Versi baru" dengan akses "Siapa saja".');
+    try { parsed = JSON.parse(text); } catch (e) {
+      throw new Error('Respons server bukan JSON. Pastikan Code.gs v5 sudah di-deploy sebagai "Versi baru" dengan akses "Siapa saja".');
     }
-    if (!parsed.ok) {
-      throw new Error(parsed.error || 'Terjadi kesalahan pada server.');
-    }
+    if (!parsed.ok) throw new Error(parsed.error || 'Terjadi kesalahan pada server.');
     return parsed.data;
   }
 
@@ -645,6 +785,7 @@
   let catBreakdownMode = 'KELUAR';
   let auditContext = { mode: 'FUND', value: '', subFilter: 'ALL', items: [] };
   let aiChatHistory = [];
+  let scanCompressedPayload = null; // { base64, mimeType }
 
   const printOpts = { ttd: true, kas: false, saksi: false, catatan: false };
   const KATEGORI_MASUK = ["Infaq Jum'at", 'Kotak Amal', 'Donasi / Hamba Allah', 'Pembangunan', 'Program Sosial / Yatim', 'Lainnya'];
@@ -652,13 +793,47 @@
   const PECAHAN = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500];
   const CHART_COLORS = ['#059669','#d97706','#e11d48','#0284c7','#7c3aed','#475569','#14b8a6'];
 
+  /**
+   * =========================================================================
+   * HELPER UI FOCUS & AUTO-SCROLL KONSISTEN DI SELURUH APLIKASI
+   * =========================================================================
+   */
+  function focusAndScrollTo(containerEl, opts = {}) {
+    if (!containerEl) return;
+    const focusEl = opts.focusEl || containerEl;
+    const highlight = opts.highlight !== false;
+    const block = opts.block || 'center';
+
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        try {
+          containerEl.scrollIntoView({ behavior: 'smooth', block: block, inline: 'nearest' });
+        } catch (e) {
+          containerEl.scrollIntoView();
+        }
+        if (highlight) {
+          containerEl.classList.remove('focus-highlight');
+          void containerEl.offsetWidth; // trigger reflow agar animasi ulang
+          containerEl.classList.add('focus-highlight');
+          setTimeout(() => containerEl.classList.remove('focus-highlight'), 1500);
+        }
+        if (focusEl && typeof focusEl.focus === 'function') {
+          setTimeout(() => {
+            try { focusEl.focus({ preventScroll: true }); } catch (e) { focusEl.focus(); }
+            if (opts.select && typeof focusEl.select === 'function') focusEl.select();
+          }, 220);
+        }
+      }, 60);
+    });
+  }
+
   window.addEventListener('DOMContentLoaded', () => {
     initKeropakInputs();
     updatePrintOptionButtons();
     setUiMode(localStorage.getItem('dh_ui_mode') || 'lansia', true);
     initAiWelcome();
 
-    if (!API_URL || API_URL.includes('PASTE_URL_WEB_APP')) {
+    if (!IS_GAS_HOSTED && (!API_URL || API_URL.includes('PASTE_URL_WEB_APP'))) {
       document.getElementById('apiConfigWarning').classList.remove('hidden');
       return;
     }
@@ -674,6 +849,8 @@
     if (savedSessionPin) {
       document.getElementById('inputPinLogin').value = savedSessionPin;
       unlockApp(true);
+    } else {
+      setTimeout(() => { const p = document.getElementById('inputPinLogin'); if (p) p.focus(); }, 150);
     }
   });
 
@@ -699,9 +876,9 @@
       populateDropdowns();
       populateMonthFilter();
       updateHeaderSaldo();
-      resetFormNew();
+      resetFormNew(false);
       document.getElementById('aiEngineBadge').innerText =
-        (appSettings.hasGeminiKey ? 'Mesin: Gemini 2.5 Flash' : 'Mesin: AI Lokal Masjid (Gratis)') + ' • ' + allReports.length + ' laporan terhubung';
+        (appSettings.hasGeminiKey ? 'Mesin: Gemini 3.5 Flash-Lite' : 'Mesin: AI Lokal Masjid (Gratis)') + ' • ' + allReports.length + ' laporan terhubung';
       document.getElementById('pinScreen').classList.add('hidden');
       document.getElementById('mainApp').classList.remove('hidden');
       showLoading(false);
@@ -711,6 +888,7 @@
       sessionStorage.removeItem('dh_pin');
       errEl.innerText = err.message || 'Gagal terhubung ke server.';
       errEl.classList.remove('hidden');
+      document.getElementById('inputPinLogin').focus();
     }
   }
 
@@ -720,6 +898,7 @@
     document.getElementById('inputPinLogin').value = '';
     document.getElementById('mainApp').classList.add('hidden');
     document.getElementById('pinScreen').classList.remove('hidden');
+    setTimeout(() => document.getElementById('inputPinLogin').focus(), 100);
   }
 
   function setUiMode(mode, isInit = false) {
@@ -731,7 +910,7 @@
     if (uiMode === 'lansia') applyFontScaleValue(parseFloat(localStorage.getItem('dh_font_scale') || '1.12'));
     else document.documentElement.style.setProperty('--app-scale', '1');
     if (snapshot) rebuildRowsFromSnapshot(snapshot);
-    switchTab(activeTab);
+    switchTab(activeTab, isInit);
   }
 
   function setFontScale(val) { localStorage.setItem('dh_font_scale', String(val)); applyFontScaleValue(val); setTimeout(resizeAllTextareas, 60); }
@@ -744,8 +923,8 @@
   }
   function rebuildRowsFromSnapshot(snap) {
     document.getElementById('listPenerimaan').innerHTML = ''; document.getElementById('listPengeluaran').innerHTML = '';
-    (snap.penerimaan.length ? snap.penerimaan : [{}]).forEach(x => addRow('penerimaan', x));
-    (snap.pengeluaran.length ? snap.pengeluaran : [{}]).forEach(x => addRow('pengeluaran', x));
+    (snap.penerimaan.length ? snap.penerimaan : [{}]).forEach(x => addRow('penerimaan', x, false));
+    (snap.pengeluaran.length ? snap.pengeluaran : [{}]).forEach(x => addRow('pengeluaran', x, false));
     recalcTotals(); setTimeout(resizeAllTextareas, 40);
   }
 
@@ -776,8 +955,10 @@
     document.getElementById('setAiAutoCat').checked = appSettings.aiAutoCat !== false;
     document.getElementById('setAiAutoTypo').checked = appSettings.aiAutoTypo !== false;
     document.getElementById('setGeminiKey').value = '';
-    document.getElementById('geminiKeyStatus').innerText = appSettings.hasGeminiKey ? 'Status: Gemini API Key aktif.' : 'Status: AI Lokal Masjid aktif (gratis & cepat).';
+    document.getElementById('geminiKeyStatus').innerText = appSettings.hasGeminiKey ? 'Status: Gemini API Key aktif (AI Agent & Scan Foto siap).' : 'Status: Belum diisi (AI Lokal aktif, Scan Foto butuh API Key).';
     const m = document.getElementById('modalSettings'); m.classList.remove('hidden'); m.classList.add('flex');
+    const body = document.getElementById('settingsModalBody'); if (body) body.scrollTop = 0;
+    setTimeout(() => document.getElementById('setNamaMasjid').focus(), 120);
   }
   function closeSettingsModal() { const m = document.getElementById('modalSettings'); m.classList.add('hidden'); m.classList.remove('flex'); }
 
@@ -811,7 +992,7 @@
       if (syncToReports || !document.getElementById('ketuaDkm').value) document.getElementById('ketuaDkm').value = appSettings.ketuaDkm || '';
       if (syncToReports || !document.getElementById('bendahara').value) document.getElementById('bendahara').value = appSettings.bendahara || '';
       document.getElementById('aiEngineBadge').innerText =
-        (appSettings.hasGeminiKey ? 'Mesin: Gemini 2.5 Flash' : 'Mesin: AI Lokal Masjid (Gratis)') + ' • ' + allReports.length + ' laporan terhubung';
+        (appSettings.hasGeminiKey ? 'Mesin: Gemini 3.5 Flash-Lite' : 'Mesin: AI Lokal Masjid (Gratis)') + ' • ' + allReports.length + ' laporan terhubung';
       if (activeTab === 'report') renderPreview();
       closeSettingsModal();
       showLoading(false);
@@ -860,10 +1041,10 @@
     return cv(n).replace(/\s+/g, ' ').trim() + ' Rupiah';
   }
 
-  function switchTab(tab) {
+  function switchTab(tab, silentScroll = false) {
     activeTab = tab;
     const meta = {
-      input: ['Input Kas Mingguan', 'Catat saldo lalu, penerimaan & pengeluaran dengan koreksi typo AI otomatis.'],
+      input: ['Input Kas Mingguan', 'Catat saldo lalu, scan foto pembukuan, penerimaan & pengeluaran otomatis ISAK 35.'],
       stats: ['Statistik & Audit Dana', 'Cek rincian pemakaian Dana Umum/Terikat (ISAK 35), kategori, grafik & riwayat.'],
       ai:    ['AI Agent Keuangan Masjid', 'Tanya data transaksi, rekap bulanan, hingga saran alokasi dana masjid.'],
       report:['Laporan Resmi & Cetak PDF', 'Atur komponen laporan, download PDF A4, atau salin ringkasan WhatsApp.']
@@ -879,10 +1060,14 @@
       document.getElementById('mobNav' + cap).className = (t === tab ? 'flex flex-col items-center py-1.5 rounded-xl text-emerald-700 bg-emerald-50 font-extrabold' : 'flex flex-col items-center py-1.5 rounded-xl text-slate-500');
     });
 
+    if (!silentScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
     if (tab === 'input') setTimeout(resizeAllTextareas, 40);
     if (tab === 'stats') renderStatistics();
     if (tab === 'report') renderPreview();
-    if (tab === 'ai') setTimeout(() => { const box = document.getElementById('aiChatMessages'); box.scrollTop = box.scrollHeight; }, 60);
+    if (tab === 'ai') setTimeout(() => {
+      const box = document.getElementById('aiChatMessages'); box.scrollTop = box.scrollHeight;
+      if (!silentScroll) document.getElementById('aiChatInput').focus();
+    }, 120);
   }
 
   function setDefaultFridayDate() {
@@ -921,7 +1106,7 @@
     Array.from(months).sort().reverse().forEach(ym => { const [y, m] = ym.split('-'); sel.innerHTML += `<option value="${ym}">${nb[parseInt(m, 10) - 1]} ${y}</option>`; });
   }
 
-  function resetFormNew() {
+  function resetFormNew(shouldFocus = false) {
     currentEditId = ''; lastAiOriginalSnapshot = null;
     document.getElementById('aiTypoBanner').classList.add('hidden');
     document.getElementById('selectExistingReport').value = '';
@@ -934,8 +1119,12 @@
     document.getElementById('kasTunai').value = ''; document.getElementById('kasBank').value = '';
     document.getElementById('saksi').value = ''; document.getElementById('catatan').value = '';
     document.getElementById('listPenerimaan').innerHTML = ''; document.getElementById('listPengeluaran').innerHTML = '';
-    addRow('penerimaan'); addRow('pengeluaran');
+    addRow('penerimaan', {}, false); addRow('pengeluaran', {}, false);
     recalcTotals(); setTimeout(resizeAllTextareas, 40);
+    if (shouldFocus) {
+      focusAndScrollTo(document.getElementById('sectionPeriode'), { focusEl: document.getElementById('tglJumat') });
+      showToast('Siap membuat laporan mingguan baru!');
+    }
   }
 
   function applyDefaultTemplate() {
@@ -951,36 +1140,73 @@
       { uraian: "Bayar angsuran Karpet Masjid", kategori: "Angsuran / Utang", sifatDana: "Tanpa Pembatasan", nominal: '' },
       { uraian: "Bayar honor Ustad Kajian Sabtu Subuh", kategori: "Kajian & Dakwah", sifatDana: "Tanpa Pembatasan", nominal: '' }
     ];
-    masuk.forEach(item => addRow('penerimaan', item)); keluar.forEach(item => addRow('pengeluaran', item));
-    recalcTotals(); setTimeout(resizeAllTextareas, 40); showToast('Pos Rutin berhasil dimuat!');
+    masuk.forEach(item => addRow('penerimaan', item, false));
+    keluar.forEach(item => addRow('pengeluaran', item, false));
+    recalcTotals(); setTimeout(resizeAllTextareas, 40);
+    showToast('Pos Rutin dimuat! Silakan langsung isi nominalnya.');
+
+    // Auto-scroll & fokus ke kotak nominal Penerimaan pertama agar langsung bisa mengetik angka
+    const firstRow = document.querySelector('#listPenerimaan .row-item');
+    if (firstRow) focusAndScrollTo(firstRow, { focusEl: firstRow.querySelector('.inp-nominal') });
   }
 
+  /* ==================== KLASIFIKASI OTOMATIS DANA UMUM VS DANA TERIKAT ==================== */
   function localAiPredictCat(uraian, type) {
     const t = String(uraian || '').toLowerCase(); if (!t.trim()) return null;
+
+    const terikatBuildKeys = ['pembangunan', 'renovasi', 'rehab', 'bangun', 'wakaf', 'material', 'semen', 'keramik', 'kubah', 'menara', 'tempat wudu baru', 'scaffolding', 'scofolding', 'scapolding', 'proyek'];
+    const terikatSosialKeys = ['yatim', 'piatu', 'dhuafa', 'duafa', 'zakat', 'fitrah', 'maal', 'fidyah', 'santunan', 'kurban', 'qurban', 'beasiswa', 'palestina', 'bencana', 'takjil', 'buka puasa', 'fakir', 'miskin', 'sosial'];
+    const terikatKhususKeys = ['khusus', 'amanah', 'titipan', 'untuk beli ac', 'untuk karpet', 'sumbangan karpet', 'sumbangan ac', 'donasi ac', 'donasi karpet', 'donasi sound'];
+
+    const isTerikatBuild = terikatBuildKeys.some(k => t.includes(k));
+    const isTerikatSosial = terikatSosialKeys.some(k => t.includes(k));
+    const isTerikatKhusus = terikatKhususKeys.some(k => t.includes(k));
+
     if (type === 'penerimaan') {
+      if (isTerikatBuild) return { kategori: 'Pembangunan', sifatDana: 'Dengan Pembatasan' };
+      if (isTerikatSosial) return { kategori: 'Program Sosial / Yatim', sifatDana: 'Dengan Pembatasan' };
+      if (isTerikatKhusus) return { kategori: 'Donasi / Hamba Allah', sifatDana: 'Dengan Pembatasan' };
       if (t.includes('jum') || t.includes('idul')) return { kategori: "Infaq Jum'at", sifatDana: 'Tanpa Pembatasan' };
       if (t.includes('kotak')) return { kategori: 'Kotak Amal', sifatDana: 'Tanpa Pembatasan' };
-      if (t.includes('pembangunan') || t.includes('renovasi')) return { kategori: 'Pembangunan', sifatDana: 'Dengan Pembatasan' };
-      if (t.includes('yatim') || t.includes('zakat') || t.includes('sosial')) return { kategori: 'Program Sosial / Yatim', sifatDana: 'Dengan Pembatasan' };
-      if (t.includes('siswa') || t.includes('bapak') || t.includes('warga') || t.includes('hamba') || t.includes('donasi') || t.includes('infaq') || t.includes('infak')) return { kategori: 'Donasi / Hamba Allah', sifatDana: 'Tanpa Pembatasan' };
+      if (t.includes('siswa') || t.includes('bapak') || t.includes('ibu') || t.includes('warga') || t.includes('hamba') || t.includes('donasi') || t.includes('sumbangan') || t.includes('infaq') || t.includes('infak')) {
+        return { kategori: 'Donasi / Hamba Allah', sifatDana: 'Tanpa Pembatasan' };
+      }
       return { kategori: 'Lainnya', sifatDana: 'Tanpa Pembatasan' };
     }
+
+    const sifatOut = (isTerikatBuild || isTerikatSosial || isTerikatKhusus) ? 'Dengan Pembatasan' : 'Tanpa Pembatasan';
     if (t.includes('angsuran') || t.includes('ansuran') || t.includes('cicil') || t.includes('pelunasan') || t.includes('dp ')) {
-      if (t.includes('scaf') || t.includes('scof') || t.includes('scap')) return { kategori: 'Pembangunan & Perawatan', sifatDana: 'Dengan Pembatasan' };
-      return { kategori: 'Angsuran / Utang', sifatDana: 'Tanpa Pembatasan' };
+      if (isTerikatBuild) return { kategori: 'Pembangunan & Perawatan', sifatDana: 'Dengan Pembatasan' };
+      return { kategori: 'Angsuran / Utang', sifatDana: sifatOut };
     }
     if (t.includes('insentif') || t.includes('insensif') || t.includes('honor')) {
-      if (t.includes('ustad') || t.includes('ustaz') || t.includes('kajian') || t.includes('ceramah')) return { kategori: 'Kajian & Dakwah', sifatDana: 'Tanpa Pembatasan' };
-      return { kategori: 'Insentif & Honor', sifatDana: 'Tanpa Pembatasan' };
+      if (t.includes('ustad') || t.includes('ustaz') || t.includes('kajian') || t.includes('ceramah')) return { kategori: 'Kajian & Dakwah', sifatDana: sifatOut };
+      return { kategori: 'Insentif & Honor', sifatDana: sifatOut };
     }
+    if (isTerikatSosial) return { kategori: 'Remaja Masjid & Sosial', sifatDana: 'Dengan Pembatasan' };
     if (t.includes('kajian') || t.includes('ustad') || t.includes('ustaz') || t.includes('ceramah') || t.includes('maulid') || t.includes('isra') || t.includes('nuzul') || t.includes('halal bihalal') || t.includes('hbi')) {
-      if (t.includes('gula') || t.includes('kopi') || t.includes('teh')) return { kategori: 'Operasional & Utilitas', sifatDana: 'Tanpa Pembatasan' };
-      return { kategori: 'Kajian & Dakwah', sifatDana: 'Tanpa Pembatasan' };
+      if (t.includes('gula') || t.includes('kopi') || t.includes('teh')) return { kategori: 'Operasional & Utilitas', sifatDana: sifatOut };
+      return { kategori: 'Kajian & Dakwah', sifatDana: sifatOut };
     }
-    if (t.includes('remaja') || t.includes('ngopi')) return { kategori: 'Remaja Masjid & Sosial', sifatDana: 'Tanpa Pembatasan' };
-    if (t.includes('listrik') || t.includes('token') || t.includes('wifi') || t.includes('wi-fi') || t.includes('gula') || t.includes('kopi') || t.includes('sampah') || t.includes('amplop') || t.includes('admin bank')) return { kategori: 'Operasional & Utilitas', sifatDana: 'Tanpa Pembatasan' };
-    if (t.includes('ac') || t.includes('lampu') || t.includes('toa') || t.includes('mic') || t.includes('pipa') || t.includes('pompa') || t.includes('cctv') || t.includes('gotong') || t.includes('baterai') || t.includes('karpet') || t.includes('servis')) return { kategori: 'Pembangunan & Perawatan', sifatDana: 'Tanpa Pembatasan' };
-    return { kategori: 'Lainnya', sifatDana: 'Tanpa Pembatasan' };
+    if (t.includes('remaja') || t.includes('ngopi')) return { kategori: 'Remaja Masjid & Sosial', sifatDana: sifatOut };
+    if (t.includes('listrik') || t.includes('token') || t.includes('wifi') || t.includes('wi-fi') || t.includes('gula') || t.includes('kopi') || t.includes('sampah') || t.includes('amplop') || t.includes('admin bank')) {
+      return { kategori: 'Operasional & Utilitas', sifatDana: sifatOut };
+    }
+    if (isTerikatBuild || t.includes('ac') || t.includes('lampu') || t.includes('toa') || t.includes('mic') || t.includes('pipa') || t.includes('pompa') || t.includes('cctv') || t.includes('gotong') || t.includes('baterai') || t.includes('karpet') || t.includes('servis')) {
+      return { kategori: 'Pembangunan & Perawatan', sifatDana: sifatOut };
+    }
+    return { kategori: 'Lainnya', sifatDana: sifatOut };
+  }
+
+  function updateRowFundPill(row) {
+    const sel = row && row.querySelector('.inp-sifat');
+    const pill = row && row.querySelector('.fund-pill');
+    if (!sel || !pill) return;
+    const isTerikat = sel.value === 'Dengan Pembatasan';
+    pill.className = isTerikat
+      ? 'fund-pill text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300'
+      : 'fund-pill text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200';
+    pill.innerText = isTerikat ? '🟠 Dana Terikat' : '🟢 Dana Umum';
   }
 
   function onUraianInput(el, type) {
@@ -991,27 +1217,38 @@
     el._aiTimer = setTimeout(() => {
       const pred = localAiPredictCat(el.value, type);
       if (pred && row) {
-        row.querySelector('.inp-kategori').value = pred.kategori;
-        row.querySelector('.inp-sifat').value = pred.sifatDana;
+        const katSel = row.querySelector('.inp-kategori');
+        const sifatSel = row.querySelector('.inp-sifat');
+        if (katSel && !katSel.dataset.manual) katSel.value = pred.kategori;
+        if (sifatSel && !sifatSel.dataset.manual) {
+          sifatSel.value = pred.sifatDana;
+          updateRowFundPill(row);
+        }
         const badge = row.querySelector('.ai-badge');
         if (badge) { badge.innerText = '✨ AI: ' + pred.kategori; badge.classList.remove('hidden'); }
+        recalcTotals();
       }
-    }, 350);
+    }, 280);
   }
 
-  function addRow(type, data = {}) {
+  function addRow(type, data = {}, shouldFocus = false) {
     const container = document.getElementById(type === 'penerimaan' ? 'listPenerimaan' : 'listPengeluaran');
     const cats = type === 'penerimaan' ? KATEGORI_MASUK : KATEGORI_KELUAR;
-    const catOptions = cats.map(c => `<option value="${c}" ${data.kategori === c ? 'selected' : ''}>${c}</option>`).join('');
-    const sifatVal = data.sifatDana || 'Tanpa Pembatasan';
+    const autoPred = data.uraian ? localAiPredictCat(data.uraian, type) : null;
+    const katVal = data.kategori || (autoPred && autoPred.kategori) || cats[0];
+    const sifatVal = data.sifatDana || (autoPred && autoPred.sifatDana) || 'Tanpa Pembatasan';
+    const catOptions = cats.map(c => `<option value="${c}" ${katVal === c ? 'selected' : ''}>${c}</option>`).join('');
     const formattedNom = data.nominal ? formatThousand(data.nominal) : '';
     const div = document.createElement('div');
 
     if (uiMode === 'lansia') {
-      div.className = 'row-item bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-3';
+      div.className = 'row-item bg-slate-50 p-4 rounded-2xl border-2 border-slate-200 space-y-3 transition-colors';
       div.innerHTML = `
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold uppercase ${type === 'penerimaan' ? 'text-emerald-800' : 'text-rose-800'}">${type === 'penerimaan' ? 'Penerimaan' : 'Pengeluaran'}</span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold uppercase ${type === 'penerimaan' ? 'text-emerald-800' : 'text-rose-800'}">${type === 'penerimaan' ? 'Penerimaan' : 'Pengeluaran'}</span>
+            <span class="fund-pill"></span>
+          </div>
           <div class="flex items-center gap-2">
             <span class="ai-badge hidden text-[11px] font-extrabold bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full"></span>
             <button type="button" onclick="this.closest('.row-item').remove(); recalcTotals();" class="px-3 py-1 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-xs">Hapus</button>
@@ -1019,7 +1256,7 @@
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Keterangan / Uraian</label>
-          <textarea rows="1" oninput="onUraianInput(this, '${type}')" placeholder="${type === 'penerimaan' ? 'Tulis asal uang masuk...' : 'Tulis keperluan uang keluar...'}"
+          <textarea rows="1" oninput="onUraianInput(this, '${type}')" placeholder="${type === 'penerimaan' ? 'Tulis asal uang masuk (misal: Infaq Jum\'at / Donasi Pembangunan)...' : 'Tulis keperluan uang keluar...'}"
             class="auto-expand inp-uraian w-full bg-white border-2 border-slate-300 focus:border-emerald-700 rounded-xl px-3.5 py-2.5 font-semibold outline-none">${escapeHtml(data.uraian || '')}</textarea>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1031,12 +1268,12 @@
                 class="inp-nominal lansia-input w-full pl-10 pr-3 py-2 bg-white border-2 border-emerald-400 rounded-xl text-right font-extrabold outline-none">
             </div>
           </div>
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">Kategori (Otomatis AI)</label><select class="inp-kategori lansia-input w-full bg-white border-2 border-slate-200 rounded-xl px-2.5 py-2 text-sm font-bold">${catOptions}</select></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">Kategori (Otomatis AI)</label><select onchange="this.dataset.manual='1'" class="inp-kategori lansia-input w-full bg-white border-2 border-slate-200 rounded-xl px-2.5 py-2 text-sm font-bold">${catOptions}</select></div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Dana (ISAK 35)</label>
-            <select class="inp-sifat lansia-input w-full bg-white border-2 border-slate-200 rounded-xl px-2.5 py-2 text-sm font-bold">
-              <option value="Tanpa Pembatasan" ${sifatVal === 'Tanpa Pembatasan' ? 'selected' : ''}>Dana Umum</option>
-              <option value="Dengan Pembatasan" ${sifatVal === 'Dengan Pembatasan' ? 'selected' : ''}>Dana Terikat</option>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Dana (Otomatis ISAK 35)</label>
+            <select onchange="this.dataset.manual='1'; updateRowFundPill(this.closest('.row-item')); recalcTotals();" class="inp-sifat lansia-input w-full bg-white border-2 border-slate-200 rounded-xl px-2.5 py-2 text-sm font-bold">
+              <option value="Tanpa Pembatasan" ${sifatVal === 'Tanpa Pembatasan' ? 'selected' : ''}>🟢 Dana Umum</option>
+              <option value="Dengan Pembatasan" ${sifatVal === 'Dengan Pembatasan' ? 'selected' : ''}>🟠 Dana Terikat</option>
             </select>
           </div>
         </div>`;
@@ -1046,11 +1283,14 @@
         <div class="col-span-12 sm:col-span-5">
           <textarea rows="1" oninput="onUraianInput(this, '${type}')" placeholder="${type === 'penerimaan' ? 'Uraian penerimaan...' : 'Uraian pengeluaran...'}"
             class="auto-expand inp-uraian w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-emerald-600 outline-none">${escapeHtml(data.uraian || '')}</textarea>
-          <span class="ai-badge hidden inline-block mt-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full"></span>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span class="fund-pill"></span>
+            <span class="ai-badge hidden text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full"></span>
+          </div>
         </div>
-        <div class="col-span-6 sm:col-span-2"><select class="inp-kategori w-full bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs font-semibold">${catOptions}</select></div>
+        <div class="col-span-6 sm:col-span-2"><select onchange="this.dataset.manual='1'" class="inp-kategori w-full bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs font-semibold">${catOptions}</select></div>
         <div class="col-span-6 sm:col-span-2">
-          <select class="inp-sifat w-full bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs font-semibold">
+          <select onchange="this.dataset.manual='1'; updateRowFundPill(this.closest('.row-item')); recalcTotals();" class="inp-sifat w-full bg-white border border-slate-300 rounded-lg px-2 py-2 text-xs font-semibold">
             <option value="Tanpa Pembatasan" ${sifatVal === 'Tanpa Pembatasan' ? 'selected' : ''}>Dana Umum</option>
             <option value="Dengan Pembatasan" ${sifatVal === 'Dengan Pembatasan' ? 'selected' : ''}>Dana Terikat</option>
           </select>
@@ -1062,7 +1302,13 @@
         <div class="col-span-2 sm:col-span-1 text-right"><button type="button" onclick="this.closest('.row-item').remove(); recalcTotals();" class="w-9 h-9 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-base">&times;</button></div>`;
     }
     container.appendChild(div);
+    updateRowFundPill(div);
     autoResizeTextarea(div.querySelector('.inp-uraian'));
+
+    if (shouldFocus) {
+      focusAndScrollTo(div, { focusEl: div.querySelector('.inp-uraian') });
+    }
+    return div;
   }
 
   async function runBatchAiCategorize() {
@@ -1070,16 +1316,19 @@
     document.querySelectorAll('#listPenerimaan .row-item').forEach(r => { const u = r.querySelector('.inp-uraian').value.trim(); if (u) { items.push({ idx: domMap.length, tipe: 'PENERIMAAN', uraian: u }); domMap.push(r); } });
     document.querySelectorAll('#listPengeluaran .row-item').forEach(r => { const u = r.querySelector('.inp-uraian').value.trim(); if (u) { items.push({ idx: domMap.length, tipe: 'PENGELUARAN', uraian: u }); domMap.push(r); } });
     if (!items.length) { showToast('Tulis minimal satu keterangan terlebih dahulu.'); return; }
-    showLoading(true, 'AI sedang mengkategorikan seluruh transaksi...');
+    showLoading(true, 'AI sedang mengkategorikan & memilah Dana Umum / Terikat...');
     try {
       const res = await callApi('categorizeBatchAi', { pin: activePin, items });
       (res.items || []).forEach(it => {
         const row = domMap[it.idx]; if (!row) return;
-        if (it.kategori) row.querySelector('.inp-kategori').value = it.kategori;
-        if (it.sifatDana) row.querySelector('.inp-sifat').value = it.sifatDana;
+        const katSel = row.querySelector('.inp-kategori');
+        const sifatSel = row.querySelector('.inp-sifat');
+        if (it.kategori && katSel) { katSel.value = it.kategori; delete katSel.dataset.manual; }
+        if (it.sifatDana && sifatSel) { sifatSel.value = it.sifatDana; delete sifatSel.dataset.manual; updateRowFundPill(row); }
         const b = row.querySelector('.ai-badge'); if (b) { b.innerText = '✨ ' + it.kategori; b.classList.remove('hidden'); }
       });
-      showLoading(false); showToast('Selesai! ' + items.length + ' baris dikategorikan oleh ' + (res.engine || 'AI') + '.');
+      recalcTotals();
+      showLoading(false); showToast('Selesai! ' + items.length + ' baris dikategorikan & dipilah dananya oleh ' + (res.engine || 'AI') + '.');
     } catch (err) {
       showLoading(false); alert(err.message);
     }
@@ -1124,6 +1373,16 @@
     document.getElementById('dispTotalC').innerText = rp(d.totalPengeluaran);
     document.getElementById('dispSisaAkhir').innerText = rp(d.sisaAkhir);
     document.getElementById('dispTerbilang').innerText = terbilang(d.sisaAkhir);
+
+    // Live split Dana Umum vs Dana Terikat di Tab 1
+    let inUmum = 0, inTerikat = 0, outUmum = 0, outTerikat = 0;
+    d.penerimaan.forEach(x => { if (x.sifatDana === 'Dengan Pembatasan') inTerikat += x.nominal; else inUmum += x.nominal; });
+    d.pengeluaran.forEach(x => { if (x.sifatDana === 'Dengan Pembatasan') outTerikat += x.nominal; else outUmum += x.nominal; });
+    document.getElementById('liveInUmum').innerText = rp(inUmum);
+    document.getElementById('liveInTerikat').innerText = rp(inTerikat);
+    document.getElementById('liveOutUmum').innerText = rp(outUmum);
+    document.getElementById('liveOutTerikat').innerText = rp(outTerikat);
+
     checkRekonsiliasi(d.sisaAkhir);
   }
 
@@ -1138,7 +1397,7 @@
   }
 
   function loadReportToForm(id, keepBanner = false) {
-    if (!id) { resetFormNew(); return; }
+    if (!id) { resetFormNew(true); return; }
     const rep = allReports.find(x => x.id === id); if (!rep) return;
     if (!keepBanner) { document.getElementById('aiTypoBanner').classList.add('hidden'); lastAiOriginalSnapshot = null; }
     currentEditId = rep.id;
@@ -1155,14 +1414,18 @@
     document.getElementById('bendahara').value = rep.bendahara || appSettings.bendahara || '';
     document.getElementById('catatan').value = rep.catatan || '';
     document.getElementById('listPenerimaan').innerHTML = ''; document.getElementById('listPengeluaran').innerHTML = '';
-    (rep.penerimaan.length ? rep.penerimaan : [{}]).forEach(x => addRow('penerimaan', x));
-    (rep.pengeluaran.length ? rep.pengeluaran : [{}]).forEach(x => addRow('pengeluaran', x));
+    (rep.penerimaan.length ? rep.penerimaan : [{}]).forEach(x => addRow('penerimaan', x, false));
+    (rep.pengeluaran.length ? rep.pengeluaran : [{}]).forEach(x => addRow('pengeluaran', x, false));
     recalcTotals(); switchTab('input'); setTimeout(resizeAllTextareas, 60);
   }
 
   async function saveReport(skipAiTypo = false) {
     const payload = collectFormPayload(); payload.skipAiTypo = Boolean(skipAiTypo);
-    if (!payload.tglJumat) { alert("Tanggal Jum'at laporan wajib diisi."); return; }
+    if (!payload.tglJumat) {
+      alert("Tanggal Jum'at laporan wajib diisi.");
+      focusAndScrollTo(document.getElementById('sectionPeriode'), { focusEl: document.getElementById('tglJumat') });
+      return;
+    }
     showLoading(true, skipAiTypo ? 'Mengembalikan teks asli...' : 'AI memeriksa typo & menyimpan ke Google Sheets...');
     try {
       const res = await callApi('saveWeeklyReport', { pin: activePin, payload });
@@ -1176,8 +1439,9 @@
         document.getElementById('aiTypoList').innerHTML = res.corrections.map(c =>
           `<li class="leading-snug"><strong class="text-amber-950">${escapeHtml(c.bagian)}:</strong> <span class="line-through text-rose-700">${escapeHtml(c.before)}</span> &rarr; <span class="font-bold text-emerald-800">${escapeHtml(c.after)}</span></li>`
         ).join('');
-        document.getElementById('aiTypoBanner').classList.remove('hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const banner = document.getElementById('aiTypoBanner');
+        banner.classList.remove('hidden');
+        focusAndScrollTo(banner, { highlight: false, block: 'start' });
       } else { document.getElementById('aiTypoBanner').classList.add('hidden'); }
       showLoading(false); showToast(skipAiTypo ? 'Teks asli dikembalikan!' : 'Laporan disimpan ke Google Sheets!');
     } catch (err) {
@@ -1188,8 +1452,8 @@
   function undoAiCorrection() {
     if (!lastAiOriginalSnapshot) return;
     document.getElementById('listPenerimaan').innerHTML = ''; document.getElementById('listPengeluaran').innerHTML = '';
-    (lastAiOriginalSnapshot.penerimaan || []).forEach(x => addRow('penerimaan', x));
-    (lastAiOriginalSnapshot.pengeluaran || []).forEach(x => addRow('pengeluaran', x));
+    (lastAiOriginalSnapshot.penerimaan || []).forEach(x => addRow('penerimaan', x, false));
+    (lastAiOriginalSnapshot.pengeluaran || []).forEach(x => addRow('pengeluaran', x, false));
     document.getElementById('catatan').value = lastAiOriginalSnapshot.catatan || '';
     recalcTotals(); saveReport(true);
   }
@@ -1199,13 +1463,232 @@
     showLoading(true, 'Menghapus laporan...');
     try {
       const res = await callApi('deleteWeeklyReport', { pin: activePin, idLaporan: currentEditId });
-      allReports = res.reports || []; populateDropdowns(); populateMonthFilter(); updateHeaderSaldo(); resetFormNew();
+      allReports = res.reports || []; populateDropdowns(); populateMonthFilter(); updateHeaderSaldo(); resetFormNew(true);
       showLoading(false); showToast('Laporan telah dihapus.');
     } catch (err) {
       showLoading(false); alert(err.message);
     }
   }
 
+  /* ==================== FITUR BARU v5: SCAN PINTAR PEMBUKUAN MANUAL (OCR VISION) ==================== */
+  function openScanModal() {
+    scanCompressedPayload = null;
+    document.getElementById('scanInputCamera').value = '';
+    document.getElementById('scanInputGallery').value = '';
+    document.getElementById('scanPreviewBox').classList.add('hidden');
+    document.getElementById('scanReviewSection').classList.add('hidden');
+    document.getElementById('btnScanAppend').classList.add('hidden');
+    document.getElementById('btnScanReplace').classList.add('hidden');
+    document.getElementById('scanListIn').innerHTML = '';
+    document.getElementById('scanListOut').innerHTML = '';
+    const m = document.getElementById('modalScanOcr');
+    m.classList.remove('hidden'); m.classList.add('flex');
+    const body = document.getElementById('scanModalBody'); if (body) body.scrollTop = 0;
+    setTimeout(() => document.getElementById('btnScanCam').focus(), 120);
+  }
+
+  function closeScanModal() {
+    const m = document.getElementById('modalScanOcr');
+    m.classList.add('hidden'); m.classList.remove('flex');
+  }
+
+  function compressImageFile(file, maxDim = 1600, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Format gambar tidak didukung.'));
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+            else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve({
+            dataUrl: dataUrl,
+            base64: dataUrl.split(',')[1],
+            mimeType: 'image/jpeg',
+            width: w, height: h,
+            kb: Math.round((dataUrl.length * 3 / 4) / 1024)
+          });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleScanFileSelected(inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    showLoading(true, 'Menyiapkan & mengompresi foto agar cepat dibaca...');
+    try {
+      const comp = await compressImageFile(file, 1600, 0.82);
+      scanCompressedPayload = comp;
+      document.getElementById('scanPreviewImg').src = comp.dataUrl;
+      document.getElementById('scanFileMeta').innerText = `Siap dipindai (${comp.width}×${comp.height}px • ~${comp.kb} KB)`;
+      const box = document.getElementById('scanPreviewBox');
+      box.classList.remove('hidden');
+      showLoading(false);
+      focusAndScrollTo(box, { focusEl: document.getElementById('btnRunScanAi'), highlight: false });
+    } catch (err) {
+      showLoading(false);
+      alert(err.message);
+    }
+  }
+
+  async function processScanWithAi() {
+    if (!scanCompressedPayload) { alert('Pilih atau ambil foto catatan terlebih dahulu.'); return; }
+    showLoading(true, 'AI Vision sedang membaca tulisan & angka di foto...');
+    try {
+      const res = await callApi('scanBookkeepingPhoto', {
+        pin: activePin,
+        base64Data: scanCompressedPayload.base64,
+        mimeType: scanCompressedPayload.mimeType
+      });
+
+      document.getElementById('scanModelBadge').innerText = res.model ? '(' + res.model + ')' : '';
+      document.getElementById('scanAiNote').innerText = res.catatanPembacaan || 'Periksa kembali angka sebelum memasukkan ke form.';
+      document.getElementById('scanTglJumat').value = res.tglJumat || '';
+      document.getElementById('scanSisaLalu').value = (res.sisaLalu !== null && res.sisaLalu !== undefined) ? formatThousand(res.sisaLalu) : '';
+
+      document.getElementById('scanListIn').innerHTML = '';
+      document.getElementById('scanListOut').innerHTML = '';
+      (res.penerimaan || []).forEach(it => addScanRow('penerimaan', it, false));
+      (res.pengeluaran || []).forEach(it => addScanRow('pengeluaran', it, false));
+      recalcScanTotals();
+
+      const rev = document.getElementById('scanReviewSection');
+      rev.classList.remove('hidden');
+      document.getElementById('btnScanAppend').classList.remove('hidden');
+      document.getElementById('btnScanReplace').classList.remove('hidden');
+      showLoading(false);
+      showToast('Foto berhasil dibaca! Silakan koreksi bila ada yang keliru.');
+      focusAndScrollTo(rev, { highlight: false, block: 'start' });
+    } catch (err) {
+      showLoading(false);
+      alert('Gagal membaca foto: ' + err.message);
+    }
+  }
+
+  function addScanRow(type, data = {}, shouldFocus = false) {
+    const box = document.getElementById(type === 'penerimaan' ? 'scanListIn' : 'scanListOut');
+    const cats = type === 'penerimaan' ? KATEGORI_MASUK : KATEGORI_KELUAR;
+    const pred = data.uraian ? localAiPredictCat(data.uraian, type) : null;
+    const katVal = data.kategori || (pred && pred.kategori) || cats[0];
+    const sifatVal = data.sifatDana || (pred && pred.sifatDana) || 'Tanpa Pembatasan';
+    const catOpts = cats.map(c => `<option value="${c}" ${katVal === c ? 'selected' : ''}>${c}</option>`).join('');
+    const formattedNom = data.nominal ? formatThousand(data.nominal) : '';
+
+    const div = document.createElement('div');
+    div.className = 'scan-row bg-slate-50 border-2 border-slate-200 rounded-2xl p-3 space-y-2';
+    div.innerHTML = `
+      <div class="flex items-start gap-2">
+        <textarea rows="1" oninput="autoResizeTextarea(this); onScanUraianChange(this, '${type}');" placeholder="Keterangan hasil scan..."
+          class="auto-expand scan-uraian flex-1 bg-white border-2 border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold outline-none focus:border-emerald-700">${escapeHtml(data.uraian || '')}</textarea>
+        <button type="button" onclick="this.closest('.scan-row').remove(); recalcScanTotals();" class="px-2.5 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-extrabold text-xs">&times;</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div class="relative">
+          <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-extrabold text-slate-500">Rp</span>
+          <input type="text" inputmode="numeric" oninput="formatCurrencyInput(this); recalcScanTotals();" value="${formattedNom}" placeholder="0"
+            class="scan-nominal w-full pl-8 pr-2.5 py-2 bg-white border-2 border-emerald-400 rounded-xl text-right text-xs sm:text-sm font-extrabold outline-none">
+        </div>
+        <select class="scan-kategori w-full bg-white border-2 border-slate-200 rounded-xl px-2 py-2 text-xs font-bold">${catOpts}</select>
+        <select class="scan-sifat w-full bg-white border-2 border-slate-200 rounded-xl px-2 py-2 text-xs font-bold">
+          <option value="Tanpa Pembatasan" ${sifatVal === 'Tanpa Pembatasan' ? 'selected' : ''}>🟢 Dana Umum</option>
+          <option value="Dengan Pembatasan" ${sifatVal === 'Dengan Pembatasan' ? 'selected' : ''}>🟠 Dana Terikat</option>
+        </select>
+      </div>`;
+    box.appendChild(div);
+    autoResizeTextarea(div.querySelector('.scan-uraian'));
+    recalcScanTotals();
+    if (shouldFocus) focusAndScrollTo(div, { focusEl: div.querySelector('.scan-uraian') });
+  }
+
+  function onScanUraianChange(el, type) {
+    const row = el.closest('.scan-row');
+    const pred = localAiPredictCat(el.value, type);
+    if (pred && row) {
+      row.querySelector('.scan-kategori').value = pred.kategori;
+      row.querySelector('.scan-sifat').value = pred.sifatDana;
+    }
+  }
+
+  function readScanRows(boxId) {
+    const list = [];
+    document.querySelectorAll(`#${boxId} .scan-row`).forEach(r => {
+      const uraian = r.querySelector('.scan-uraian').value.trim();
+      const nominal = parseMoney(r.querySelector('.scan-nominal').value);
+      const kategori = r.querySelector('.scan-kategori').value;
+      const sifatDana = r.querySelector('.scan-sifat').value;
+      if (uraian || nominal > 0) list.push({ uraian, nominal, kategori, sifatDana });
+    });
+    return list;
+  }
+
+  function recalcScanTotals() {
+    const ins = readScanRows('scanListIn'), outs = readScanRows('scanListOut');
+    document.getElementById('scanCountIn').innerText = ins.length;
+    document.getElementById('scanSumIn').innerText = rp(ins.reduce((s, x) => s + x.nominal, 0));
+    document.getElementById('scanCountOut').innerText = outs.length;
+    document.getElementById('scanSumOut').innerText = rp(outs.reduce((s, x) => s + x.nominal, 0));
+  }
+
+  function applyScanToForm(mode) {
+    const ins = readScanRows('scanListIn'), outs = readScanRows('scanListOut');
+    const scanTgl = document.getElementById('scanTglJumat').value;
+    const scanSaldo = parseMoney(document.getElementById('scanSisaLalu').value);
+
+    if (!ins.length && !outs.length && !scanSaldo) {
+      alert('Belum ada baris transaksi yang siap dimasukkan.');
+      return;
+    }
+
+    if (scanTgl) {
+      document.getElementById('tglJumat').value = scanTgl;
+      autoFillPeriode();
+    }
+    if (scanSaldo > 0) {
+      document.getElementById('sisaLalu').value = formatThousand(scanSaldo);
+    }
+
+    if (mode === 'replace') {
+      document.getElementById('listPenerimaan').innerHTML = '';
+      document.getElementById('listPengeluaran').innerHTML = '';
+    } else {
+      // Hapus baris kosong bawaan sebelum menempel hasil scan
+      ['listPenerimaan', 'listPengeluaran'].forEach(cid => {
+        document.querySelectorAll(`#${cid} .row-item`).forEach(r => {
+          if (!r.querySelector('.inp-uraian').value.trim() && parseMoney(r.querySelector('.inp-nominal').value) === 0) r.remove();
+        });
+      });
+    }
+
+    let firstAdded = null;
+    ins.forEach(item => { const el = addRow('penerimaan', item, false); if (!firstAdded) firstAdded = el; });
+    outs.forEach(item => { const el = addRow('pengeluaran', item, false); if (!firstAdded) firstAdded = el; });
+
+    if (!document.querySelector('#listPenerimaan .row-item')) addRow('penerimaan', {}, false);
+    if (!document.querySelector('#listPengeluaran .row-item')) addRow('pengeluaran', {}, false);
+
+    recalcTotals();
+    closeScanModal();
+    setTimeout(resizeAllTextareas, 60);
+    showToast(`Hasil scan (${ins.length} masuk, ${outs.length} keluar) dimasukkan ke form!`);
+
+    if (firstAdded) focusAndScrollTo(firstAdded, { focusEl: firstAdded.querySelector('.inp-uraian') });
+  }
+
+  /* ==================== KALKULATOR KOTAK AMAL ==================== */
   function initKeropakInputs() {
     document.getElementById('keropakRows').innerHTML = PECAHAN.map(p => `
       <div class="flex items-center justify-between gap-2 bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
@@ -1214,16 +1697,26 @@
         <span class="text-right font-extrabold text-emerald-800 flex-1" id="sub_${p}">Rp 0</span>
       </div>`).join('');
   }
-  function openKeropakModal() { document.querySelectorAll('.keropak-qty').forEach(i => i.value = ''); calcKeropak(); const m = document.getElementById('modalKeropak'); m.classList.remove('hidden'); m.classList.add('flex'); }
+  function openKeropakModal() {
+    document.querySelectorAll('.keropak-qty').forEach(i => i.value = ''); calcKeropak();
+    const m = document.getElementById('modalKeropak'); m.classList.remove('hidden'); m.classList.add('flex');
+    const body = document.getElementById('keropakModalBody'); if (body) body.scrollTop = 0;
+    setTimeout(() => { const firstQty = document.querySelector('.keropak-qty'); if (firstQty) firstQty.focus(); }, 120);
+  }
   function closeKeropakModal() { const m = document.getElementById('modalKeropak'); m.classList.add('hidden'); m.classList.remove('flex'); }
   function calcKeropak() { let t = 0; document.querySelectorAll('.keropak-qty').forEach(i => { const p = Number(i.dataset.pecahan), s = p * (Number(i.value) || 0); t += s; document.getElementById('sub_' + p).innerText = rp(s); }); document.getElementById('keropakTotal').innerText = rp(t); return t; }
   function insertKeropakToPenerimaan() {
     const t = calcKeropak(), n = document.getElementById('keropakNama').value.trim() || 'Terima uang kotak Infaq';
     if (t <= 0) { alert('Masukkan jumlah lembar/koin terlebih dahulu.'); return; }
-    addRow('penerimaan', { uraian: n, kategori: "Infaq Jum'at", sifatDana: 'Tanpa Pembatasan', nominal: t });
-    recalcTotals(); closeKeropakModal(); showToast(`${rp(t)} ditambahkan ke Penerimaan!`);
+    const pred = localAiPredictCat(n, 'penerimaan') || { kategori: "Infaq Jum'at", sifatDana: 'Tanpa Pembatasan' };
+    closeKeropakModal();
+    const newRow = addRow('penerimaan', { uraian: n, kategori: pred.kategori, sifatDana: pred.sifatDana, nominal: t }, false);
+    recalcTotals();
+    showToast(`${rp(t)} ditambahkan ke Penerimaan!`);
+    focusAndScrollTo(newRow, { focusEl: newRow.querySelector('.inp-nominal') });
   }
 
+  /* ==================== STATISTIK, AUDIT ISAK 35 & KATEGORI ==================== */
   function getAllFlatTransactions() {
     const list = [];
     allReports.forEach(r => {
@@ -1327,7 +1820,7 @@
     if (mode === 'FUND') {
       items = allTx.filter(x => x.sifatDana === value);
       document.getElementById('auditModalType').innerText = 'Audit Klasifikasi Dana (ISAK 35)';
-      document.getElementById('auditModalTitle').innerText = value === 'Dengan Pembatasan' ? 'Dana Dengan Pembatasan (Terikat)' : 'Dana Tanpa Pembatasan (Umum)';
+      document.getElementById('auditModalTitle').innerText = value === 'Dengan Pembatasan' ? '🟠 Dana Dengan Pembatasan (Terikat)' : '🟢 Dana Tanpa Pembatasan (Umum)';
       document.getElementById('auditTypePills').classList.remove('hidden');
     } else if (mode === 'CAT_KELUAR') {
       items = allTx.filter(x => x.tipe === 'KELUAR' && x.kategori === value);
@@ -1361,6 +1854,7 @@
     }
     renderAuditModalList();
     const m = document.getElementById('modalAuditDetail'); m.classList.remove('hidden'); m.classList.add('flex');
+    setTimeout(() => document.getElementById('auditSearchInput').focus(), 120);
   }
   function closeAuditModal() { const m = document.getElementById('modalAuditDetail'); m.classList.add('hidden'); m.classList.remove('flex'); }
   function setAuditSubFilter(f, silent = false) {
@@ -1423,7 +1917,7 @@
     }];
     renderAiChat();
   }
-  function clearAiChat() { initAiWelcome(); showToast('Obrolan AI dibersihkan.'); }
+  function clearAiChat() { initAiWelcome(); showToast('Obrolan AI dibersihkan.'); document.getElementById('aiChatInput').focus(); }
   function formatAiMarkdown(text) {
     return escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/_(.+?)_/g, '<em class="text-slate-600">$1</em>').replace(/\n/g, '<br>');
   }
@@ -1442,7 +1936,7 @@
     if (!q) return;
     inp.value = ''; autoResizeTextarea(inp);
     aiChatHistory.push({ role: 'user', text: q });
-    aiChatHistory.push({ role: 'ai', engine: 'Sedang menganalisis...', text: '⏳ _Membaca seluruh data laporan di Google Sheets..._' });
+    aiChatHistory.push({ role: 'ai', engine: 'Sedang menganalisis...', text: '⏳ _Membaca data laporan di Google Sheets..._' });
     renderAiChat();
     const btn = document.getElementById('btnSendAi'); btn.disabled = true;
     const cleanHistory = aiChatHistory.slice(0, -2).map(x => ({ role: x.role, text: x.text }));
@@ -1453,6 +1947,7 @@
       aiChatHistory[aiChatHistory.length - 1] = { role: 'ai', engine: 'Error', text: 'Maaf, terjadi kendala: ' + err.message };
     }
     renderAiChat(); btn.disabled = false;
+    inp.focus();
   }
 
   /* ==================== CETAK, PDF & WHATSAPP ==================== */
@@ -1565,12 +2060,10 @@
       const res = await callApi('generatePdfFile', { pin: activePin, htmlContent: fullHtml, fileName });
       const blob = base64ToPdfBlob(res.base64), blobUrl = URL.createObjectURL(blob);
       lastPdfData = { fileName: res.fileName, blob, blobUrl, viewUrl: res.viewUrl || blobUrl, downloadUrl: res.downloadUrl || blobUrl };
-
       const a = document.createElement('a'); a.href = blobUrl; a.download = res.fileName; document.body.appendChild(a); a.click(); a.remove();
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       const targetUrl = (isMobile && res.downloadUrl) ? res.downloadUrl : blobUrl;
       if (previewWin && !previewWin.closed) previewWin.location.href = targetUrl; else window.open(targetUrl, '_blank');
-
       showLoading(false); openPdfReadyModal();
     } catch (err) {
       if (previewWin && !previewWin.closed) previewWin.close();
