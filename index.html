@@ -224,9 +224,26 @@
 
           <!-- Pilih Laporan & Tombol Cepat (Termasuk Scan Pintar AI!) -->
           <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-3">
-            <div>
-              <label class="block lansia-label text-xs font-extrabold text-slate-600 uppercase mb-1.5">Pilih Laporan Mingguan</label>
-              <select id="selectExistingReport" onchange="loadReportToForm(this.value)" class="w-full lansia-input border-2 border-emerald-200 rounded-xl px-3.5 py-2.5 text-sm font-bold bg-emerald-50/40 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="block lansia-label text-xs font-extrabold text-slate-600 uppercase">Pilih Laporan Mingguan</label>
+                <span id="inputFilterBadge" class="text-[11px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">0 laporan</span>
+              </div>
+              <!-- Toggle Filter Tahun & Bulan agar list combobox ringkas -->
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[11px] font-extrabold text-slate-500 mr-1">Tahun:</span>
+                  <div id="inputYearPills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] font-extrabold text-slate-500">Bulan:</span>
+                  <select id="inputFilterMonth" onchange="setInputFilterMonth(this.value)" class="flex-1 min-w-[140px] border-2 border-slate-200 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold bg-white outline-none focus:border-emerald-600">
+                    <option value="">Semua Bulan</option>
+                  </select>
+                  <button type="button" onclick="resetInputPeriodFilter()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-300 text-xs font-extrabold text-slate-700">Semua</button>
+                </div>
+              </div>
+              <select id="selectExistingReport" onchange="loadReportToForm(this.value)" class="w-full lansia-input border-2 border-emerald-300 rounded-xl px-3.5 py-2.5 text-sm font-bold bg-emerald-50/40 focus:outline-none focus:ring-2 focus:ring-emerald-600">
                 <option value="">+ Buat Laporan Mingguan Baru</option>
               </select>
             </div>
@@ -357,8 +374,31 @@
           </div>
         </section>
 
-        <!-- ==================== TAB 2: STATISTIK, AUDIT ISAK 35 & KATEGORI ==================== -->
+        <!-- ==================== TAB 2: STATISTIK, AUDIT ISAK 35 & REKAP BULAN/TAHUN ==================== -->
         <section id="tabStats" class="hidden space-y-5">
+          <!-- Filter Periode Statistik (Tahun & Bulan) -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-emerald-950">📅 Filter Periode Statistik</h3>
+                <p id="statsActivePeriodLabel" class="text-xs font-semibold text-emerald-700 mt-0.5">Menampilkan semua data</p>
+              </div>
+              <button type="button" onclick="resetStatsFilter()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-800 text-xs font-extrabold border border-slate-200 transition">🔄 Semua Periode</button>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-extrabold text-slate-500 mr-1">Tahun:</span>
+                <div id="statsYearPills" class="flex flex-wrap gap-1.5"></div>
+              </div>
+              <div class="flex items-center gap-2 sm:ml-auto">
+                <span class="text-xs font-extrabold text-slate-500">Bulan:</span>
+                <select id="statsFilterMonth" onchange="setStatsFilterMonth(this.value)" class="border-2 border-emerald-200 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold bg-emerald-50/40 outline-none focus:border-emerald-600">
+                  <option value="">Semua Bulan</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-emerald-600"><p class="text-xs font-bold text-slate-500">Saldo Akhir Terkini</p><p id="kpiSaldo" class="text-lg sm:text-xl font-extrabold text-emerald-800 mt-1">Rp 0</p></div>
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 border-l-4 border-l-teal-500"><p class="text-xs font-bold text-slate-500">Total Penerimaan</p><p id="kpiMasuk" class="text-lg sm:text-xl font-extrabold text-teal-700 mt-1">Rp 0</p></div>
@@ -401,6 +441,27 @@
               </div>
             </div>
             <div id="catBreakdownList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <!-- REKAPITULASI BULANAN & TAHUNAN (BARU v7) -->
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📊 Rekapitulasi Berdasarkan Bulan &amp; Tahun</h3>
+                <p id="rekapPeriodSub" class="text-xs text-slate-500">Ringkasan pemasukan, pengeluaran, surplus/defisit &amp; saldo akhir.</p>
+              </div>
+              <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl w-fit">
+                <button type="button" id="btnRekapBulan" onclick="setRekapMode('BULAN')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white shadow-sm">📅 Per Bulan</button>
+                <button type="button" id="btnRekapTahun" onclick="setRekapMode('TAHUN')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600">📆 Per Tahun</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead id="rekapTableHead"></thead>
+                <tbody id="rekapTableBody" class="divide-y divide-slate-200"></tbody>
+                <tfoot id="rekapTableFoot" class="bg-emerald-50/70 border-t-2 border-emerald-300 font-extrabold"></tfoot>
+              </table>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -481,9 +542,25 @@
         <!-- ==================== TAB 4: CETAK & EXPORT PDF ==================== -->
         <section id="tabReport" class="hidden space-y-4">
           <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 space-y-4">
-            <div>
-              <label class="block lansia-label text-xs font-extrabold text-slate-600 uppercase mb-1.5">Pilih Periode Laporan untuk Dicetak</label>
-              <select id="selectReportPdf" onchange="renderPreview()" class="w-full lansia-input border-2 border-emerald-200 rounded-xl px-3.5 py-2.5 text-sm font-bold bg-emerald-50/40">
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="block lansia-label text-xs font-extrabold text-slate-600 uppercase">Pilih Periode Laporan untuk Dicetak</label>
+                <span id="pdfFilterBadge" class="text-[11px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">0 laporan</span>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 space-y-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-[11px] font-extrabold text-slate-500 mr-1">Tahun:</span>
+                  <div id="pdfYearPills" class="flex flex-wrap gap-1.5"></div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] font-extrabold text-slate-500">Bulan:</span>
+                  <select id="pdfFilterMonth" onchange="setPdfFilterMonth(this.value)" class="flex-1 min-w-[140px] border-2 border-slate-200 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold bg-white outline-none focus:border-emerald-600">
+                    <option value="">Semua Bulan</option>
+                  </select>
+                  <button type="button" onclick="resetPdfPeriodFilter()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-300 text-xs font-extrabold text-slate-700">Semua</button>
+                </div>
+              </div>
+              <select id="selectReportPdf" onchange="renderPreview()" class="w-full lansia-input border-2 border-emerald-300 rounded-xl px-3.5 py-2.5 text-sm font-bold bg-emerald-50/40">
                 <option value="CURRENT">Draft yang Sedang Diinput</option>
               </select>
             </div>
@@ -689,7 +766,7 @@
             <button type="button" onclick="togglePinVisibility()" id="btnTogglePinEye" class="text-xs font-bold text-emerald-700 underline">👁️ Lihat PIN</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <input type="password" inputmode="numeric" id="setNewPin" placeholder="PIN Baru (min 4 angka)" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white">
+            <input type="password" inputmode="numeric" id="setNewPin" placeholder="PIN Baru (min 6 angka)" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white">
             <input type="password" inputmode="numeric" id="setConfirmPin" placeholder="Ketik Ulang PIN Baru" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-bold bg-white">
           </div>
         </div>
@@ -702,6 +779,17 @@
             <input type="password" id="setGeminiKey" placeholder="Biarkan kosong jika tidak ingin mengubah" class="w-full mt-1 border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-medium">
             <p id="geminiKeyStatus" class="text-[11px] text-slate-500 mt-1"></p>
           </div>
+        </div>
+        <!-- Panel Keamanan & Log Aktivitas (BARU v8) -->
+        <div class="border-t pt-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-extrabold text-emerald-950">🛡️ Perlindungan Database Aktif (v8)</p>
+            <button type="button" onclick="loadSecurityLogsUi()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">Lihat Log Aktivitas</button>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900 leading-relaxed">
+            ✅ PIN terenkripsi <strong>SHA-256</strong> &bull; ✅ Anti Brute-Force (<strong>5x salah → kunci 15 menit</strong>) &bull; ✅ <strong>Session Token 2 jam</strong> (PIN tidak disimpan di browser) &bull; ✅ File PDF Drive <strong>Privat</strong> &bull; ✅ Tercatat di tab <code>Log_Aktivitas</code>.
+          </div>
+          <div id="securityLogsBox" class="hidden max-h-44 overflow-y-auto bg-slate-900 text-slate-100 rounded-xl p-2.5 text-[11px] space-y-1.5"></div>
         </div>
       </div>
       <div class="flex gap-2 pt-2">
@@ -736,17 +824,21 @@
     if (IS_GAS_HOSTED) {
       return new Promise((resolve, reject) => {
         const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(err => reject(new Error(err.message || String(err))));
+        const tok = params.token || params.pin || '';
         switch (action) {
           case 'getPublicInfo': runner.getPublicInfo(); break;
           case 'verifyPinAndLoad': runner.verifyPinAndLoad(params.pin); break;
-          case 'updateSettings': runner.updateSettings(params.pin, params.newConfig); break;
-          case 'saveWeeklyReport': runner.saveWeeklyReport(params.pin, params.payload); break;
-          case 'deleteWeeklyReport': runner.deleteWeeklyReport(params.pin, params.idLaporan); break;
-          case 'categorizeBatchAi': runner.categorizeBatchAi(params.pin, params.items); break;
-          case 'askFinanceAiAgent': runner.askFinanceAiAgent(params.pin, params.question, params.history); break;
-          case 'executeAiActions': runner.executeAiActions(params.pin, params.actions); break;
-          case 'scanBookkeepingPhoto': runner.scanBookkeepingPhoto(params.pin, params.base64Data, params.mimeType); break;
-          case 'generatePdfFile': runner.generatePdfFile(params.pin, params.htmlContent, params.fileName); break;
+          case 'verifySessionAndLoad': runner.verifySessionAndLoad(tok); break;
+          case 'logoutSession': runner.logoutSession(tok); break;
+          case 'getSecurityLogs': runner.getSecurityLogs(tok); break;
+          case 'updateSettings': runner.updateSettings(tok, params.newConfig); break;
+          case 'saveWeeklyReport': runner.saveWeeklyReport(tok, params.payload); break;
+          case 'deleteWeeklyReport': runner.deleteWeeklyReport(tok, params.idLaporan); break;
+          case 'categorizeBatchAi': runner.categorizeBatchAi(tok, params.items); break;
+          case 'askFinanceAiAgent': runner.askFinanceAiAgent(tok, params.question, params.history); break;
+          case 'executeAiActions': runner.executeAiActions(tok, params.actions); break;
+          case 'scanBookkeepingPhoto': runner.scanBookkeepingPhoto(tok, params.base64Data, params.mimeType); break;
+          case 'generatePdfFile': runner.generatePdfFile(tok, params.htmlContent, params.fileName); break;
           default: reject(new Error('Action tidak dikenal: ' + action));
         }
       });
@@ -765,13 +857,19 @@
     const text = await resp.text();
     let parsed;
     try { parsed = JSON.parse(text); } catch (e) {
-      throw new Error('Respons server bukan JSON. Pastikan Code.gs v6 sudah di-deploy sebagai "Versi baru" dengan akses "Siapa saja".');
+      throw new Error('Respons server bukan JSON. Pastikan Code.gs v8 Secure sudah di-deploy sebagai "Versi baru" dengan akses "Siapa saja".');
     }
-    if (!parsed.ok) throw new Error(parsed.error || 'Terjadi kesalahan pada server.');
+    if (!parsed.ok) {
+      const msg = parsed.error || 'Terjadi kesalahan pada server.';
+      if (msg.indexOf('SESSION_EXPIRED') === 0) {
+        forceRelogin(msg.replace('SESSION_EXPIRED:', '').trim());
+      }
+      throw new Error(msg.replace('SESSION_EXPIRED:', '').trim());
+    }
     return parsed.data;
   }
 
-  let activePin = '';
+  let activeToken = '';
   let uiMode = 'lansia';
   let activeTab = 'input';
   let appSettings = {
@@ -787,6 +885,11 @@
   let lastPdfData = null;
   let chartTrendInst = null, chartExpenseInst = null;
   let catBreakdownMode = 'KELUAR';
+  let rekapMode = 'BULAN';
+  let inputFilter = { year: '', month: '' };
+  let pdfFilter   = { year: '', month: '' };
+  let statsFilter = { year: '', month: '' };
+  const NAMA_BULAN_ID = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   let auditContext = { mode: 'FUND', value: '', subFilter: 'ALL', items: [] };
   let aiChatHistory = [];
   let scanCompressedPayload = null; // { base64, mimeType }
@@ -849,10 +952,11 @@
       }
     }).catch(() => {});
 
-    const savedSessionPin = sessionStorage.getItem('dh_pin');
-    if (savedSessionPin) {
-      document.getElementById('inputPinLogin').value = savedSessionPin;
-      unlockApp(true);
+    // Hapus jejak PIN lama jika masih ada di browser versi sebelumnya
+    sessionStorage.removeItem('dh_pin');
+    const savedToken = sessionStorage.getItem('dh_token');
+    if (savedToken) {
+      restoreSessionToken(savedToken);
     } else {
       setTimeout(() => { const p = document.getElementById('inputPinLogin'); if (p) p.focus(); }, 150);
     }
@@ -862,51 +966,84 @@
   function pinBack() { const inp = document.getElementById('inputPinLogin'); inp.value = inp.value.slice(0, -1); }
   function pinClear() { document.getElementById('inputPinLogin').value = ''; }
 
+  function hydrateAppAfterAuth(res, silent = false) {
+    activeToken = res.sessionToken || activeToken;
+    sessionStorage.setItem('dh_token', activeToken);
+    appSettings = Object.assign({}, appSettings, res.settings || {});
+    allReports = res.reports || [];
+    posRutin = res.posRutin || { penerimaan: [], pengeluaran: [] };
+    applySettingsToUi();
+    populateDropdowns();
+    populateMonthFilter();
+    updateHeaderSaldo();
+    resetFormNew(false);
+    document.getElementById('aiEngineBadge').innerText =
+      (appSettings.hasGeminiKey ? 'Mesin: Gemini 3.5 Flash-Lite' : 'Mesin: AI Lokal Masjid (Gratis)') + ' • ' + allReports.length + ' laporan terhubung';
+    document.getElementById('pinScreen').classList.add('hidden');
+    document.getElementById('mainApp').classList.remove('hidden');
+    document.getElementById('inputPinLogin').value = '';
+    if (!silent) showToast('Selamat datang! ' + allReports.length + ' riwayat laporan siap digunakan.');
+  }
+
+  async function restoreSessionToken(tok) {
+    showLoading(true, 'Memulihkan sesi aman Bendahara...');
+    try {
+      const res = await callApi('verifySessionAndLoad', { token: tok });
+      hydrateAppAfterAuth(res, true);
+      showLoading(false);
+    } catch (e) {
+      sessionStorage.removeItem('dh_token');
+      activeToken = '';
+      showLoading(false);
+      setTimeout(() => { const p = document.getElementById('inputPinLogin'); if (p) p.focus(); }, 150);
+    }
+  }
+
   async function unlockApp(silent = false) {
     const pin = document.getElementById('inputPinLogin').value.trim();
     const errEl = document.getElementById('pinErrorMsg');
     errEl.classList.add('hidden');
     if (!pin) { errEl.innerText = 'Silakan masukkan PIN Bendahara.'; errEl.classList.remove('hidden'); return; }
 
-    showLoading(true, 'Memverifikasi PIN & memuat riwayat laporan...');
+    showLoading(true, 'Memverifikasi PIN & membuat sesi terenkripsi...');
     try {
       const res = await callApi('verifyPinAndLoad', { pin });
-      activePin = pin;
-      sessionStorage.setItem('dh_pin', pin);
-      appSettings = Object.assign({}, appSettings, res.settings || {});
-      allReports = res.reports || [];
-      posRutin = res.posRutin || { penerimaan: [], pengeluaran: [] };
-      applySettingsToUi();
-      populateDropdowns();
-      populateMonthFilter();
-      updateHeaderSaldo();
-      resetFormNew(false);
-      document.getElementById('aiEngineBadge').innerText =
-        (appSettings.hasGeminiKey ? 'Mesin: Gemini 3.5 Flash-Lite' : 'Mesin: AI Lokal Masjid (Gratis)') + ' • ' + allReports.length + ' laporan terhubung';
-      document.getElementById('pinScreen').classList.add('hidden');
-      document.getElementById('mainApp').classList.remove('hidden');
+      hydrateAppAfterAuth(res, silent);
       showLoading(false);
-      if (!silent) showToast('Selamat datang! ' + allReports.length + ' riwayat laporan siap digunakan.');
     } catch (err) {
       showLoading(false);
-      sessionStorage.removeItem('dh_pin');
+      sessionStorage.removeItem('dh_token');
       errEl.innerText = err.message || 'Gagal terhubung ke server.';
       errEl.classList.remove('hidden');
+      document.getElementById('inputPinLogin').value = '';
       document.getElementById('inputPinLogin').focus();
     }
   }
 
-  function lockApp() {
-    activePin = '';
-    sessionStorage.removeItem('dh_pin');
+  function forceRelogin(reasonMsg) {
+    activeToken = '';
+    sessionStorage.removeItem('dh_token');
     document.getElementById('inputPinLogin').value = '';
+    document.getElementById('mainApp').classList.add('hidden');
+    document.getElementById('pinScreen').classList.remove('hidden');
+    const errEl = document.getElementById('pinErrorMsg');
+    if (reasonMsg) { errEl.innerText = reasonMsg; errEl.classList.remove('hidden'); }
+  }
+
+  function lockApp() {
+    const tok = activeToken;
+    activeToken = '';
+    sessionStorage.removeItem('dh_token');
+    if (tok) { callApi('logoutSession', { token: tok }).catch(() => {}); }
+    document.getElementById('inputPinLogin').value = '';
+    document.getElementById('pinErrorMsg').classList.add('hidden');
     document.getElementById('mainApp').classList.add('hidden');
     document.getElementById('pinScreen').classList.remove('hidden');
     setTimeout(() => document.getElementById('inputPinLogin').focus(), 100);
   }
 
   function setUiMode(mode, isInit = false) {
-    const snapshot = (!isInit && activePin) ? collectFormPayload() : null;
+    const snapshot = (!isInit && activeToken) ? collectFormPayload() : null;
     uiMode = (mode === 'standar') ? 'standar' : 'lansia';
     localStorage.setItem('dh_ui_mode', uiMode);
     document.body.classList.toggle('mode-lansia', uiMode === 'lansia');
@@ -964,13 +1101,33 @@
     const body = document.getElementById('settingsModalBody'); if (body) body.scrollTop = 0;
     setTimeout(() => document.getElementById('setNamaMasjid').focus(), 120);
   }
-  function closeSettingsModal() { const m = document.getElementById('modalSettings'); m.classList.add('hidden'); m.classList.remove('flex'); }
+  function closeSettingsModal() {
+    const m = document.getElementById('modalSettings'); m.classList.add('hidden'); m.classList.remove('flex');
+    const lb = document.getElementById('securityLogsBox'); if (lb) lb.classList.add('hidden');
+  }
+
+  async function loadSecurityLogsUi() {
+    const box = document.getElementById('securityLogsBox');
+    box.classList.remove('hidden');
+    box.innerHTML = '<div class="text-slate-400">⏳ Memuat log aktivitas keamanan...</div>';
+    try {
+      const res = await callApi('getSecurityLogs', { token: activeToken });
+      const logs = res.logs || [];
+      if (!logs.length) { box.innerHTML = '<div class="text-slate-400">Belum ada catatan aktivitas.</div>'; return; }
+      box.innerHTML = logs.map(l => {
+        const isWarn = /GAGAL|TERKUNCI|HAPUS/.test(l.aksi);
+        return `<div class="border-b border-slate-700/70 pb-1"><span class="text-slate-400">[${escapeHtml(l.waktu)}]</span> <span class="font-bold ${isWarn ? 'text-rose-400' : 'text-emerald-400'}">${escapeHtml(l.aksi)}</span> — <span class="text-slate-200">${escapeHtml(l.detail)}</span></div>`;
+      }).join('');
+    } catch (err) {
+      box.innerHTML = '<div class="text-rose-400">Gagal memuat log: ' + escapeHtml(err.message) + '</div>';
+    }
+  }
 
   async function saveSettings() {
     const newPin = document.getElementById('setNewPin').value.trim();
     const confirmPin = document.getElementById('setConfirmPin').value.trim();
     if (newPin || confirmPin) {
-      if (newPin.length < 4) { alert('PIN baru minimal 4 angka.'); return; }
+      if (newPin.length < 6) { alert('Demi keamanan, PIN baru minimal 6 angka (bukan 123456).'); return; }
       if (newPin !== confirmPin) { alert('Konfirmasi PIN tidak sama! Cek ulang dengan tombol "Lihat PIN".'); return; }
     }
     const syncToReports = document.getElementById('setSyncReports').checked;
@@ -988,10 +1145,10 @@
 
     showLoading(true, 'Menyimpan profil & menyinkronkan laporan...');
     try {
-      const res = await callApi('updateSettings', { pin: activePin, newConfig: cfg });
+      const res = await callApi('updateSettings', { token: activeToken, newConfig: cfg });
       appSettings = Object.assign({}, appSettings, res.settings || {});
       if (res.reports) allReports = res.reports;
-      if (res.pinChanged && newPin) { activePin = newPin; sessionStorage.setItem('dh_pin', newPin); }
+      // Session token tetap aktif; PIN baru sudah di-hash SHA-256 di server
       applySettingsToUi();
       if (syncToReports || !document.getElementById('ketuaDkm').value) document.getElementById('ketuaDkm').value = appSettings.ketuaDkm || '';
       if (syncToReports || !document.getElementById('bendahara').value) document.getElementById('bendahara').value = appSettings.bendahara || '';
@@ -1092,22 +1249,162 @@
     document.querySelectorAll('.js-saldo-terkini').forEach(el => el.innerText = txt);
   }
 
-  function populateDropdowns() {
-    const selEdit = document.getElementById('selectExistingReport'), selPdf = document.getElementById('selectReportPdf');
-    selEdit.innerHTML = '<option value="">+ Buat Laporan Mingguan Baru</option>';
-    selPdf.innerHTML = '<option value="CURRENT">Draft yang Sedang Diinput</option>';
+  function getAvailableYears() {
+    const yrs = new Set();
+    allReports.forEach(r => { if (r.tglJumat && r.tglJumat.length >= 4) yrs.add(r.tglJumat.slice(0, 4)); });
+    return Array.from(yrs).sort().reverse();
+  }
+
+  function getAvailableMonthsForYear(year) {
+    const ms = new Set();
     allReports.forEach(r => {
+      if (!r.tglJumat || r.tglJumat.length < 7) return;
+      if (year && r.tglJumat.slice(0, 4) !== year) return;
+      ms.add(r.tglJumat.slice(5, 7));
+    });
+    return Array.from(ms).sort().reverse();
+  }
+
+  function initDefaultPeriodFilters(forceReset = false) {
+    const latest = allReports[0];
+    const latestYear = (latest && latest.tglJumat) ? latest.tglJumat.slice(0, 4) : '';
+    const latestMonth = (latest && latest.tglJumat) ? latest.tglJumat.slice(5, 7) : '';
+
+    // Default Input & PDF: tahun terbaru + bulan terbaru agar combobox ringkas (3-5 item saja!)
+    if (forceReset || (!inputFilter.year && !inputFilter.month && latestYear)) {
+      inputFilter = { year: latestYear, month: latestMonth };
+    }
+    if (forceReset || (!pdfFilter.year && !pdfFilter.month && latestYear)) {
+      pdfFilter = { year: latestYear, month: latestMonth };
+    }
+    // Default Statistik: tahun terbaru, semua bulan (agar langsung kelihatan semua bulan di tahun berjalan)
+    if (forceReset || (!statsFilter.year && latestYear)) {
+      statsFilter = { year: latestYear, month: '' };
+    }
+  }
+
+  function renderYearPillsInto(containerId, selectedYear, onClickFnName) {
+    const box = document.getElementById(containerId);
+    if (!box) return;
+    const years = getAvailableYears();
+    const pills = years.map(y => {
+      const active = selectedYear === y;
+      return `<button type="button" onclick="${onClickFnName}('${y}')" class="px-3 py-1 rounded-xl text-xs font-extrabold border transition ${active ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50'}">${y}</button>`;
+    });
+    const allActive = !selectedYear;
+    pills.push(`<button type="button" onclick="${onClickFnName}('')" class="px-3 py-1 rounded-xl text-xs font-extrabold border transition ${allActive ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs' : 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50'}">Semua</button>`);
+    box.innerHTML = pills.join('');
+  }
+
+  function renderMonthSelectInto(selectId, selectedYear, selectedMonth) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const months = getAvailableMonthsForYear(selectedYear);
+    let html = `<option value="">Semua Bulan${selectedYear ? ' (' + selectedYear + ')' : ''}</option>`;
+    months.forEach(m => {
+      const label = NAMA_BULAN_ID[parseInt(m, 10) - 1] + (selectedYear ? ' ' + selectedYear : '');
+      html += `<option value="${m}" ${selectedMonth === m ? 'selected' : ''}>${label}</option>`;
+    });
+    sel.innerHTML = html;
+    sel.value = months.indexOf(selectedMonth) > -1 ? selectedMonth : '';
+  }
+
+  function renderInputDropdown() {
+    renderYearPillsInto('inputYearPills', inputFilter.year, 'setInputFilterYear');
+    renderMonthSelectInto('inputFilterMonth', inputFilter.year, inputFilter.month);
+
+    const selEdit = document.getElementById('selectExistingReport');
+    const filtered = allReports.filter(r => {
+      if (inputFilter.year && !(r.tglJumat || '').startsWith(inputFilter.year)) return false;
+      if (inputFilter.month && (r.tglJumat || '').slice(5, 7) !== inputFilter.month) return false;
+      return true;
+    });
+
+    selEdit.innerHTML = '<option value="">+ Buat Laporan Mingguan Baru</option>';
+    filtered.forEach(r => {
       const lbl = `Jum'at ${formatTglIndo(r.tglJumat)} (Sisa: ${rp(r.sisaAkhir)})`;
       selEdit.innerHTML += `<option value="${r.id}">${lbl}</option>`;
+    });
+
+    if (currentEditId && filtered.some(r => r.id === currentEditId)) {
+      selEdit.value = currentEditId;
+    } else if (currentEditId) {
+      const curRep = allReports.find(r => r.id === currentEditId);
+      if (curRep) {
+        selEdit.innerHTML += `<option value="${curRep.id}">★ Jum'at ${formatTglIndo(curRep.tglJumat)} (Sedang diedit)</option>`;
+        selEdit.value = currentEditId;
+      }
+    }
+
+    const mName = inputFilter.month ? NAMA_BULAN_ID[parseInt(inputFilter.month, 10) - 1] + ' ' : '';
+    const yName = inputFilter.year || 'Semua Tahun';
+    const badge = document.getElementById('inputFilterBadge');
+    if (badge) badge.innerText = `${filtered.length} laporan (${mName}${yName})`;
+  }
+
+  function renderPdfDropdown() {
+    renderYearPillsInto('pdfYearPills', pdfFilter.year, 'setPdfFilterYear');
+    renderMonthSelectInto('pdfFilterMonth', pdfFilter.year, pdfFilter.month);
+
+    const selPdf = document.getElementById('selectReportPdf');
+    const prevVal = selPdf.value || 'CURRENT';
+    const filtered = allReports.filter(r => {
+      if (pdfFilter.year && !(r.tglJumat || '').startsWith(pdfFilter.year)) return false;
+      if (pdfFilter.month && (r.tglJumat || '').slice(5, 7) !== pdfFilter.month) return false;
+      return true;
+    });
+
+    selPdf.innerHTML = '<option value="CURRENT">Draft yang Sedang Diinput</option>';
+    filtered.forEach(r => {
+      const lbl = `Jum'at ${formatTglIndo(r.tglJumat)} (Sisa: ${rp(r.sisaAkhir)})`;
       selPdf.innerHTML += `<option value="${r.id}">${lbl}</option>`;
     });
+
+    if (prevVal === 'CURRENT' || filtered.some(r => r.id === prevVal)) {
+      selPdf.value = prevVal;
+    } else {
+      const prevRep = allReports.find(r => r.id === prevVal);
+      if (prevRep) {
+        selPdf.innerHTML += `<option value="${prevRep.id}">★ Jum'at ${formatTglIndo(prevRep.tglJumat)}</option>`;
+        selPdf.value = prevVal;
+      }
+    }
+
+    const mName = pdfFilter.month ? NAMA_BULAN_ID[parseInt(pdfFilter.month, 10) - 1] + ' ' : '';
+    const yName = pdfFilter.year || 'Semua Tahun';
+    const badge = document.getElementById('pdfFilterBadge');
+    if (badge) badge.innerText = `${filtered.length} laporan (${mName}${yName})`;
   }
+
+  function setInputFilterYear(y) {
+    inputFilter.year = y;
+    const availM = getAvailableMonthsForYear(y);
+    if (inputFilter.month && availM.indexOf(inputFilter.month) === -1) inputFilter.month = '';
+    renderInputDropdown();
+  }
+  function setInputFilterMonth(m) { inputFilter.month = m; renderInputDropdown(); }
+  function resetInputPeriodFilter() { inputFilter = { year: '', month: '' }; renderInputDropdown(); }
+
+  function setPdfFilterYear(y) {
+    pdfFilter.year = y;
+    const availM = getAvailableMonthsForYear(y);
+    if (pdfFilter.month && availM.indexOf(pdfFilter.month) === -1) pdfFilter.month = '';
+    renderPdfDropdown();
+  }
+  function setPdfFilterMonth(m) { pdfFilter.month = m; renderPdfDropdown(); }
+  function resetPdfPeriodFilter() { pdfFilter = { year: '', month: '' }; renderPdfDropdown(); }
+
+  function populateDropdowns() {
+    initDefaultPeriodFilters(false);
+    renderInputDropdown();
+    renderPdfDropdown();
+  }
+
   function populateMonthFilter() {
     const sel = document.getElementById('filterBulanHistory'), months = new Set();
     allReports.forEach(r => { if (r.tglJumat && r.tglJumat.length >= 7) months.add(r.tglJumat.slice(0, 7)); });
-    const nb = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
     sel.innerHTML = '<option value="">Semua Bulan (' + allReports.length + ' laporan)</option>';
-    Array.from(months).sort().reverse().forEach(ym => { const [y, m] = ym.split('-'); sel.innerHTML += `<option value="${ym}">${nb[parseInt(m, 10) - 1]} ${y}</option>`; });
+    Array.from(months).sort().reverse().forEach(ym => { const [y, m] = ym.split('-'); sel.innerHTML += `<option value="${ym}">${NAMA_BULAN_ID[parseInt(m, 10) - 1]} ${y}</option>`; });
   }
 
   function resetFormNew(shouldFocus = false) {
@@ -1322,7 +1619,7 @@
     if (!items.length) { showToast('Tulis minimal satu keterangan terlebih dahulu.'); return; }
     showLoading(true, 'AI sedang mengkategorikan & memilah Dana Umum / Terikat...');
     try {
-      const res = await callApi('categorizeBatchAi', { pin: activePin, items });
+      const res = await callApi('categorizeBatchAi', { token: activeToken, items });
       (res.items || []).forEach(it => {
         const row = domMap[it.idx]; if (!row) return;
         const katSel = row.querySelector('.inp-kategori');
@@ -1405,6 +1702,11 @@
     const rep = allReports.find(x => x.id === id); if (!rep) return;
     if (!keepBanner) { document.getElementById('aiTypoBanner').classList.add('hidden'); lastAiOriginalSnapshot = null; }
     currentEditId = rep.id;
+    if (rep.tglJumat && rep.tglJumat.length >= 7) {
+      inputFilter.year = rep.tglJumat.slice(0, 4);
+      inputFilter.month = rep.tglJumat.slice(5, 7);
+      renderInputDropdown();
+    }
     document.getElementById('selectExistingReport').value = rep.id;
     document.getElementById('btnDeleteReport').classList.remove('hidden');
     document.getElementById('tglJumat').value = rep.tglJumat;
@@ -1432,7 +1734,7 @@
     }
     showLoading(true, skipAiTypo ? 'Mengembalikan teks asli...' : 'AI memeriksa typo & menyimpan ke Google Sheets...');
     try {
-      const res = await callApi('saveWeeklyReport', { pin: activePin, payload });
+      const res = await callApi('saveWeeklyReport', { token: activeToken, payload });
       allReports = res.reports || []; currentEditId = res.id;
       populateDropdowns(); populateMonthFilter(); updateHeaderSaldo();
       loadReportToForm(currentEditId, true);
@@ -1466,7 +1768,7 @@
     if (!currentEditId || !confirm('Hapus laporan mingguan ini secara permanen?')) return;
     showLoading(true, 'Menghapus laporan...');
     try {
-      const res = await callApi('deleteWeeklyReport', { pin: activePin, idLaporan: currentEditId });
+      const res = await callApi('deleteWeeklyReport', { token: activeToken, idLaporan: currentEditId });
       allReports = res.reports || []; populateDropdowns(); populateMonthFilter(); updateHeaderSaldo(); resetFormNew(true);
       showLoading(false); showToast('Laporan telah dihapus.');
     } catch (err) {
@@ -1554,7 +1856,7 @@
     showLoading(true, 'AI Vision sedang membaca tulisan & angka di foto...');
     try {
       const res = await callApi('scanBookkeepingPhoto', {
-        pin: activePin,
+        token: activeToken,
         base64Data: scanCompressedPayload.base64,
         mimeType: scanCompressedPayload.mimeType
       });
@@ -1720,28 +2022,187 @@
     focusAndScrollTo(newRow, { focusEl: newRow.querySelector('.inp-nominal') });
   }
 
-  /* ==================== STATISTIK, AUDIT ISAK 35 & KATEGORI ==================== */
-  function getAllFlatTransactions() {
+  /* ==================== STATISTIK, REKAP BULAN/TAHUN, AUDIT ISAK 35 & KATEGORI ==================== */
+  function getStatsFilteredReports() {
+    return allReports.filter(r => {
+      if (statsFilter.year && !(r.tglJumat || '').startsWith(statsFilter.year)) return false;
+      if (statsFilter.month && (r.tglJumat || '').slice(5, 7) !== statsFilter.month) return false;
+      return true;
+    });
+  }
+
+  function getAllFlatTransactions(reportsOverride) {
+    const src = reportsOverride || getStatsFilteredReports();
     const list = [];
-    allReports.forEach(r => {
+    src.forEach(r => {
       (r.penerimaan || []).forEach(x => list.push({ reportId: r.id, tgl: r.tglJumat, tipe: 'MASUK', kategori: x.kategori || 'Lainnya', sifatDana: x.sifatDana || 'Tanpa Pembatasan', uraian: x.uraian, nominal: x.nominal }));
       (r.pengeluaran || []).forEach(x => list.push({ reportId: r.id, tgl: r.tglJumat, tipe: 'KELUAR', kategori: x.kategori || 'Lainnya', sifatDana: x.sifatDana || 'Tanpa Pembatasan', uraian: x.uraian, nominal: x.nominal }));
     });
     return list;
   }
 
+  function setStatsFilterYear(y) {
+    statsFilter.year = y;
+    const availM = getAvailableMonthsForYear(y);
+    if (statsFilter.month && availM.indexOf(statsFilter.month) === -1) statsFilter.month = '';
+    renderStatistics();
+  }
+  function setStatsFilterMonth(m) {
+    statsFilter.month = m;
+    renderStatistics();
+  }
+  function resetStatsFilter() {
+    statsFilter = { year: '', month: '' };
+    renderStatistics();
+  }
+  function jumpStatsToPeriod(year, month) {
+    statsFilter.year = year || '';
+    statsFilter.month = month || '';
+    renderStatistics();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function setRekapMode(mode) {
+    rekapMode = mode;
+    document.getElementById('btnRekapBulan').className = mode === 'BULAN' ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white shadow-sm' : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600';
+    document.getElementById('btnRekapTahun').className = mode === 'TAHUN' ? 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-700 text-white shadow-sm' : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600';
+    renderRekapTable();
+  }
+
+  function renderRekapTable() {
+    const thead = document.getElementById('rekapTableHead');
+    const tbody = document.getElementById('rekapTableBody');
+    const tfoot = document.getElementById('rekapTableFoot');
+    const subEl = document.getElementById('rekapPeriodSub');
+
+    if (rekapMode === 'BULAN') {
+      // Rekap per bulan (mengikuti filter tahun jika dipilih; jika tidak, semua tahun)
+      const src = statsFilter.year ? allReports.filter(r => (r.tglJumat || '').startsWith(statsFilter.year)) : allReports;
+      subEl.innerText = statsFilter.year ? `Rekap bulanan untuk Tahun ${statsFilter.year} (klik "Detail" untuk memfilter bulan tersebut).` : 'Rekap bulanan lintas semua tahun.';
+
+      const map = {};
+      src.forEach(r => {
+        const ym = (r.tglJumat || '').slice(0, 7);
+        if (!ym) return;
+        if (!map[ym]) map[ym] = { ym, masuk: 0, keluar: 0, pekan: 0, saldoAkhir: r.sisaAkhir };
+        map[ym].masuk += r.totalPenerimaan;
+        map[ym].keluar += r.totalPengeluaran;
+        map[ym].pekan += 1;
+      });
+      const rows = Object.values(map).sort((a, b) => b.ym.localeCompare(a.ym));
+      thead.innerHTML = `<tr class="border-b-2 bg-slate-50 text-slate-700 uppercase text-[11px]"><th class="p-3">Bulan</th><th class="p-3 text-right">Penerimaan</th><th class="p-3 text-right">Pengeluaran</th><th class="p-3 text-right">Surplus / Defisit</th><th class="p-3 text-right">Saldo Akhir</th><th class="p-3 text-center">Aksi</th></tr>`;
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-5 text-center text-slate-400 font-bold">Belum ada data bulanan.</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      let totIn = 0, totOut = 0, totW = 0;
+      tbody.innerHTML = rows.map(r => {
+        totIn += r.masuk; totOut += r.keluar; totW += r.pekan;
+        const [yr, mo] = r.ym.split('-');
+        const label = NAMA_BULAN_ID[parseInt(mo, 10) - 1] + ' ' + yr;
+        const diff = r.masuk - r.keluar;
+        const isSelected = (statsFilter.year === yr && statsFilter.month === mo);
+        return `
+          <tr class="${isSelected ? 'bg-emerald-50 font-bold' : 'hover:bg-emerald-50/40'}">
+            <td class="p-3"><div class="font-extrabold text-slate-900">${label}</div><div class="text-[11px] text-slate-500">${r.pekan} pekan</div></td>
+            <td class="p-3 text-right font-bold text-emerald-700 whitespace-nowrap">${rp(r.masuk)}</td>
+            <td class="p-3 text-right font-bold text-rose-700 whitespace-nowrap">${rp(r.keluar)}</td>
+            <td class="p-3 text-right font-extrabold ${diff >= 0 ? 'text-teal-700' : 'text-rose-700'} whitespace-nowrap">${diff >= 0 ? '+' : ''}${rp(diff)}</td>
+            <td class="p-3 text-right font-extrabold text-emerald-950 whitespace-nowrap">${rp(r.saldoAkhir)}</td>
+            <td class="p-3 text-center whitespace-nowrap">
+              <button type="button" onclick="jumpStatsToPeriod('${yr}','${mo}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${isSelected ? 'bg-emerald-800 text-white' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950'}">${isSelected ? 'Aktif' : 'Detail'}</button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      const totDiff = totIn - totOut;
+      tfoot.innerHTML = `<tr>
+        <td class="p-3 text-emerald-950">TOTAL (${rows.length} bln • ${totW} pekan)</td>
+        <td class="p-3 text-right text-emerald-800 whitespace-nowrap">${rp(totIn)}</td>
+        <td class="p-3 text-right text-rose-800 whitespace-nowrap">${rp(totOut)}</td>
+        <td class="p-3 text-right ${totDiff >= 0 ? 'text-teal-800' : 'text-rose-800'} whitespace-nowrap">${totDiff >= 0 ? '+' : ''}${rp(totDiff)}</td>
+        <td class="p-3 text-right text-emerald-950 whitespace-nowrap">${rp(rows[0].saldoAkhir)}</td>
+        <td class="p-3"></td>
+      </tr>`;
+    } else {
+      // Rekap per tahun (selalu menampilkan semua tahun agar mudah dibandingkan)
+      subEl.innerText = 'Perbandingan ringkasan keuangan antar tahun.';
+      const map = {};
+      allReports.forEach(r => {
+        const yr = (r.tglJumat || '').slice(0, 4);
+        if (!yr) return;
+        if (!map[yr]) map[yr] = { yr, masuk: 0, keluar: 0, pekan: 0, bulanSet: new Set(), saldoAkhir: r.sisaAkhir };
+        map[yr].masuk += r.totalPenerimaan;
+        map[yr].keluar += r.totalPengeluaran;
+        map[yr].pekan += 1;
+        map[yr].bulanSet.add((r.tglJumat || '').slice(5, 7));
+      });
+      const rows = Object.values(map).sort((a, b) => b.yr.localeCompare(a.yr));
+      thead.innerHTML = `<tr class="border-b-2 bg-slate-50 text-slate-700 uppercase text-[11px]"><th class="p-3">Tahun</th><th class="p-3 text-right">Penerimaan</th><th class="p-3 text-right">Pengeluaran</th><th class="p-3 text-right">Surplus / Defisit</th><th class="p-3 text-right">Rata-rata / Bln</th><th class="p-3 text-right">Saldo Akhir</th><th class="p-3 text-center">Aksi</th></tr>`;
+
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="p-5 text-center text-slate-400 font-bold">Belum ada data tahunan.</td></tr>';
+        tfoot.innerHTML = '';
+        return;
+      }
+
+      let totIn = 0, totOut = 0, totW = 0;
+      tbody.innerHTML = rows.map(r => {
+        totIn += r.masuk; totOut += r.keluar; totW += r.pekan;
+        const blnCount = r.bulanSet.size || 1;
+        const diff = r.masuk - r.keluar;
+        const isSelected = (statsFilter.year === r.yr && !statsFilter.month);
+        return `
+          <tr class="${isSelected ? 'bg-emerald-50 font-bold' : 'hover:bg-emerald-50/40'}">
+            <td class="p-3"><div class="font-extrabold text-slate-900">Tahun ${r.yr}</div><div class="text-[11px] text-slate-500">${blnCount} bln • ${r.pekan} pekan</div></td>
+            <td class="p-3 text-right font-bold text-emerald-700 whitespace-nowrap">${rp(r.masuk)}</td>
+            <td class="p-3 text-right font-bold text-rose-700 whitespace-nowrap">${rp(r.keluar)}</td>
+            <td class="p-3 text-right font-extrabold ${diff >= 0 ? 'text-teal-700' : 'text-rose-700'} whitespace-nowrap">${diff >= 0 ? '+' : ''}${rp(diff)}</td>
+            <td class="p-3 text-right font-semibold text-slate-700 whitespace-nowrap">${rp(r.masuk / blnCount)}</td>
+            <td class="p-3 text-right font-extrabold text-emerald-950 whitespace-nowrap">${rp(r.saldoAkhir)}</td>
+            <td class="p-3 text-center whitespace-nowrap">
+              <button type="button" onclick="jumpStatsToPeriod('${r.yr}','')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${isSelected ? 'bg-emerald-800 text-white' : 'bg-emerald-100 hover:bg-emerald-200 text-emerald-950'}">${isSelected ? 'Aktif' : 'Filter'}</button>
+            </td>
+          </tr>`;
+      }).join('');
+
+      const totDiff = totIn - totOut;
+      tfoot.innerHTML = `<tr>
+        <td class="p-3 text-emerald-950">TOTAL (${rows.length} thn • ${totW} pekan)</td>
+        <td class="p-3 text-right text-emerald-800 whitespace-nowrap">${rp(totIn)}</td>
+        <td class="p-3 text-right text-rose-800 whitespace-nowrap">${rp(totOut)}</td>
+        <td class="p-3 text-right ${totDiff >= 0 ? 'text-teal-800' : 'text-rose-800'} whitespace-nowrap">${totDiff >= 0 ? '+' : ''}${rp(totDiff)}</td>
+        <td class="p-3"></td>
+        <td class="p-3 text-right text-emerald-950 whitespace-nowrap">${rp(rows[0].saldoAkhir)}</td>
+        <td class="p-3"></td>
+      </tr>`;
+    }
+  }
+
   function renderStatistics() {
-    const count = allReports.length;
-    const totalMasuk = allReports.reduce((s, r) => s + r.totalPenerimaan, 0);
-    const totalKeluar = allReports.reduce((s, r) => s + r.totalPengeluaran, 0);
-    document.getElementById('kpiSaldo').innerText = rp(count ? allReports[0].sisaAkhir : 0);
+    renderYearPillsInto('statsYearPills', statsFilter.year, 'setStatsFilterYear');
+    renderMonthSelectInto('statsFilterMonth', statsFilter.year, statsFilter.month);
+
+    const filteredReps = getStatsFilteredReports();
+    const count = filteredReps.length;
+    const totalMasuk = filteredReps.reduce((s, r) => s + r.totalPenerimaan, 0);
+    const totalKeluar = filteredReps.reduce((s, r) => s + r.totalPengeluaran, 0);
+
+    const pMonth = statsFilter.month ? NAMA_BULAN_ID[parseInt(statsFilter.month, 10) - 1] + ' ' : '';
+    const pYear = statsFilter.year ? ('Tahun ' + statsFilter.year) : 'Semua Tahun';
+    const lblEl = document.getElementById('statsActivePeriodLabel');
+    if (lblEl) lblEl.innerText = `Menampilkan: ${pMonth}${pYear} (${count} laporan mingguan)`;
+
+    document.getElementById('kpiSaldo').innerText = rp(count ? filteredReps[0].sisaAkhir : 0);
     document.getElementById('kpiMasuk').innerText = rp(totalMasuk);
     document.getElementById('kpiKeluar').innerText = rp(totalKeluar);
     document.getElementById('kpiRata').innerText = rp(count ? totalMasuk / count : 0);
     document.getElementById('totalWeeksLabel').innerText = count + ' Laporan Mingguan';
 
     let uM = 0, uK = 0, uCnt = 0, tM = 0, tK = 0, tCnt = 0;
-    const flat = getAllFlatTransactions();
+    const flat = getAllFlatTransactions(filteredReps);
     flat.forEach(x => {
       if (x.sifatDana === 'Dengan Pembatasan') { tCnt++; if (x.tipe === 'MASUK') tM += x.nominal; else tK += x.nominal; }
       else { uCnt++; if (x.tipe === 'MASUK') uM += x.nominal; else uK += x.nominal; }
@@ -1755,11 +2216,21 @@
     document.getElementById('isakTerikatNet').innerText = rp(tM - tK);
     document.getElementById('isakTerikatCount').innerText = tCnt + ' transaksi';
 
-    renderCatBreakdown();
+    renderCatBreakdown(flat);
+    renderRekapTable();
+
+    // Sinkronkan filter dropdown riwayat jika filter periode atas sedang aktif
+    const histSel = document.getElementById('filterBulanHistory');
+    if (histSel && statsFilter.year && statsFilter.month) {
+      const ymVal = statsFilter.year + '-' + statsFilter.month;
+      if (Array.from(histSel.options).some(o => o.value === ymVal)) histSel.value = ymVal;
+    } else if (histSel && !statsFilter.month) {
+      histSel.value = '';
+    }
     renderHistoryTable();
 
     const maxW = parseInt(document.getElementById('chartRangeSelect').value, 10) || 12;
-    const chrono = [...allReports].slice(0, maxW).reverse();
+    const chrono = [...filteredReps].slice(0, maxW).reverse();
     if (chartTrendInst) chartTrendInst.destroy();
     chartTrendInst = new Chart(document.getElementById('chartTrend'), {
       type: 'bar',
@@ -1796,14 +2267,14 @@
     renderCatBreakdown();
   }
 
-  function renderCatBreakdown() {
-    const flat = getAllFlatTransactions().filter(x => x.tipe === catBreakdownMode);
+  function renderCatBreakdown(flatOverride) {
+    const flat = (flatOverride || getAllFlatTransactions()).filter(x => x.tipe === catBreakdownMode);
     const grandTotal = flat.reduce((s, x) => s + x.nominal, 0) || 1;
     const map = {};
     flat.forEach(x => { if (!map[x.kategori]) map[x.kategori] = { total: 0, count: 0 }; map[x.kategori].total += x.nominal; map[x.kategori].count += 1; });
     const rows = Object.keys(map).map(k => ({ kat: k, total: map[k].total, count: map[k].count })).sort((a, b) => b.total - a.total);
     const box = document.getElementById('catBreakdownList');
-    if (!rows.length) { box.innerHTML = '<p class="text-xs text-slate-400 col-span-2 text-center py-4">Belum ada data kategori.</p>'; return; }
+    if (!rows.length) { box.innerHTML = '<p class="text-xs text-slate-400 col-span-2 text-center py-4">Belum ada data kategori pada periode ini.</p>'; return; }
     const isOut = catBreakdownMode === 'KELUAR';
     box.innerHTML = rows.map(r => {
       const pct = Math.round((r.total / grandTotal) * 100);
@@ -1820,20 +2291,21 @@
 
   function openAuditModal(mode, value) {
     const allTx = getAllFlatTransactions();
+    const pSuffix = (statsFilter.month ? ' • ' + NAMA_BULAN_ID[parseInt(statsFilter.month, 10) - 1] : '') + (statsFilter.year ? ' ' + statsFilter.year : ' • Semua Periode');
     let items = [];
     if (mode === 'FUND') {
       items = allTx.filter(x => x.sifatDana === value);
-      document.getElementById('auditModalType').innerText = 'Audit Klasifikasi Dana (ISAK 35)';
+      document.getElementById('auditModalType').innerText = 'Audit Klasifikasi Dana (ISAK 35)' + pSuffix;
       document.getElementById('auditModalTitle').innerText = value === 'Dengan Pembatasan' ? '🟠 Dana Dengan Pembatasan (Terikat)' : '🟢 Dana Tanpa Pembatasan (Umum)';
       document.getElementById('auditTypePills').classList.remove('hidden');
     } else if (mode === 'CAT_KELUAR') {
       items = allTx.filter(x => x.tipe === 'KELUAR' && x.kategori === value);
-      document.getElementById('auditModalType').innerText = 'Rincian Kategori Pengeluaran';
+      document.getElementById('auditModalType').innerText = 'Rincian Kategori Pengeluaran' + pSuffix;
       document.getElementById('auditModalTitle').innerText = value;
       document.getElementById('auditTypePills').classList.add('hidden');
     } else {
       items = allTx.filter(x => x.tipe === 'MASUK' && x.kategori === value);
-      document.getElementById('auditModalType').innerText = 'Rincian Kategori Pemasukan';
+      document.getElementById('auditModalType').innerText = 'Rincian Kategori Pemasukan' + pSuffix;
       document.getElementById('auditModalTitle').innerText = value;
       document.getElementById('auditTypePills').classList.add('hidden');
     }
@@ -1896,7 +2368,8 @@
 
   function renderHistoryTable() {
     const filterYm = document.getElementById('filterBulanHistory').value;
-    const list = filterYm ? allReports.filter(r => (r.tglJumat || '').startsWith(filterYm)) : allReports;
+    let list = getStatsFilteredReports();
+    if (filterYm) list = allReports.filter(r => (r.tglJumat || '').startsWith(filterYm));
     const tbody = document.getElementById('historyTableBody');
     if (!list.length) { tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400 font-bold">Belum ada laporan pada periode ini.</td></tr>'; return; }
     tbody.innerHTML = list.map(r => `
@@ -2006,7 +2479,7 @@
     renderAiChat();
 
     try {
-      const res = await callApi('executeAiActions', { pin: activePin, actions: msg.proposedActions });
+      const res = await callApi('executeAiActions', { token: activeToken, actions: msg.proposedActions });
       msg.actionStatus = 'done';
       msg.actionResults = res.results || ['Data berhasil diperbarui.'];
       msg.affectedReportId = res.affectedReportId || '';
@@ -2056,7 +2529,7 @@
     const btn = document.getElementById('btnSendAi'); btn.disabled = true;
     const cleanHistory = aiChatHistory.slice(0, -2).map(x => ({ role: x.role, text: x.text }));
     try {
-      const res = await callApi('askFinanceAiAgent', { pin: activePin, question: q, history: cleanHistory });
+      const res = await callApi('askFinanceAiAgent', { token: activeToken, question: q, history: cleanHistory });
       aiChatHistory[aiChatHistory.length - 1] = {
         role: 'ai',
         engine: res.engine || 'AI Agent',
@@ -2072,7 +2545,16 @@
   }
 
   /* ==================== CETAK, PDF & WHATSAPP ==================== */
-  function openPdfTab(id) { document.getElementById('selectReportPdf').value = id; switchTab('report'); }
+  function openPdfTab(id) {
+    const rep = allReports.find(r => r.id === id);
+    if (rep && rep.tglJumat && rep.tglJumat.length >= 7) {
+      pdfFilter.year = rep.tglJumat.slice(0, 4);
+      pdfFilter.month = rep.tglJumat.slice(5, 7);
+      renderPdfDropdown();
+    }
+    document.getElementById('selectReportPdf').value = id;
+    switchTab('report');
+  }
   function togglePrintOpt(key) { printOpts[key] = !printOpts[key]; updatePrintOptionButtons(); renderPreview(); }
   function updatePrintOptionButtons() {
     [['ttd','optBtnTtd'],['kas','optBtnKas'],['saksi','optBtnSaksi'],['catatan','optBtnCatatan']].forEach(([key, id]) => {
@@ -2178,13 +2660,12 @@
 
     showLoading(true, 'Membuat PDF A4 & menyiapkan pembuka aplikasi...');
     try {
-      const res = await callApi('generatePdfFile', { pin: activePin, htmlContent: fullHtml, fileName });
+      const res = await callApi('generatePdfFile', { token: activeToken, htmlContent: fullHtml, fileName });
       const blob = base64ToPdfBlob(res.base64), blobUrl = URL.createObjectURL(blob);
       lastPdfData = { fileName: res.fileName, blob, blobUrl, viewUrl: res.viewUrl || blobUrl, downloadUrl: res.downloadUrl || blobUrl };
       const a = document.createElement('a'); a.href = blobUrl; a.download = res.fileName; document.body.appendChild(a); a.click(); a.remove();
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-      const targetUrl = (isMobile && res.downloadUrl) ? res.downloadUrl : blobUrl;
-      if (previewWin && !previewWin.closed) previewWin.location.href = targetUrl; else window.open(targetUrl, '_blank');
+      // Gunakan blobUrl lokal agar PDF tetap privat (tidak butuh link Drive publik)
+      if (previewWin && !previewWin.closed) previewWin.location.href = blobUrl; else window.open(blobUrl, '_blank');
       showLoading(false); openPdfReadyModal();
     } catch (err) {
       if (previewWin && !previewWin.closed) previewWin.close();
